@@ -9,14 +9,13 @@ header,.summary{padding-inline:clamp(20px,6vw,130px);width:min(100%,2000px);marg
 header{height:var(--bar);font:600 17px var(--serif);letter-spacing:.1em}
 .brand{font:700 26px "Kaiti SC",KaiTi,var(--serif);color:var(--paper);gap:10px}
 .brand img{width:36px}
-.brand i{font:italic bold 19px Georgia;margin:4px 0 0 -10px;letter-spacing:0}
+.brand h1{font:inherit;letter-spacing:inherit;margin:0;white-space:nowrap}
 nav{gap:clamp(20px,3.7vw,70px)}
 nav a:hover,.summary button:hover{color:var(--gold)}
 .poster{position:relative;isolation:isolate;overflow:hidden;background:#1e191e;border-block:1px solid #efc77f90;
 height:min(58vw,max(43vw,calc(100svh - var(--bar) - var(--foot))))}
 picture,picture img,.poster::after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .poster::after{content:"";background:linear-gradient(transparent 64%,#13101b35 75%,#0e1621df);pointer-events:none}
-h1{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
 .controls{position:absolute;inset:auto 0 6.5%;z-index:1;justify-content:center;gap:clamp(20px,2.2vw,45px);filter:drop-shadow(0 5px 12px #0b101dcc)}
 .action{position:relative;isolation:isolate;justify-content:center;height:clamp(58px,5vw,80px);width:clamp(208px,17.6vw,300px);gap:.6em;
 font:700 clamp(21px,1.65vw,30px) var(--serif);letter-spacing:.13em;color:var(--paper);
@@ -52,7 +51,6 @@ dialog button{float:right;font-size:24px;line-height:1.5;width:36px}
  header{font-size:14px;letter-spacing:0}
  nav{gap:clamp(10px,3vw,24px)}
  .brand{font-size:20px;gap:5px}
- .brand i{font-size:14px;margin-left:-4px}
  .brand img{width:26px}
  .action{width:42vw;max-width:210px;height:clamp(47px,12.8vw,58px);font-size:clamp(16px,4.7vw,21px);gap:8px}
  .controls{gap:14px;bottom:6%}
@@ -63,7 +61,9 @@ dialog button{float:right;font-size:24px;line-height:1.5;width:36px}
  #event{color:var(--paper)}
 }
 @media(max-width:480px){nav{font-size:13px}.brand{font-size:18px}.brand img{width:22px}}
-@media(max-width:360px){.brand img{display:none}nav{font-size:12px}.brand{font-size:16px}}
+@media(max-width:430px){nav{font-size:12px;gap:10px}.brand{font-size:16px}}
+@media(max-width:380px){.brand img{display:none}}
+@media(max-width:350px){nav{gap:7px}.brand{font-size:14px}}
 @media(orientation:landscape) and (max-height:580px){
  :root{--bar:46px;--foot:44px}
  .poster{height:46vw}.action{height:45px;width:175px;font-size:18px}
