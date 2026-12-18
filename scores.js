@@ -89,7 +89,7 @@ function ranking(){
       '<p>名次将在小组赛结束后陆续公布。</p>'}</article>`
 }
 function hero(next){
-  if(!data||data.waiting)return '<small>金箍棒ol巅峰论道赛</small><h1>赛事中心</h1><p>'+(data?'正式赛程尚未发布':'正在读取赛程…')+'</p>'
+  if(!data||data.waiting)return '<small>巅峰论道赛</small><h1>赛事中心</h1><p>'+(data?'正式赛程尚未发布':'正在读取赛程…')+'</p>'
   const medals=data.ranking.filter(r=>['1','2','3'].includes(r.rank))
   return `<small>${next?(next.group?'小组赛 · BO1':'淘汰赛 · BO3'):'赛事已结束'}　 /　 ${data.done} / ${data.total} 场</small>
     <h1>${esc(data.name)}</h1>
@@ -189,7 +189,7 @@ async function refresh(){
       selected=pins[0]||''
     }
     render()
-    document.title=(data.waiting?'赛事中心':data.name)+' · 金箍棒ol巅峰论道赛'
+    document.title=(data.waiting?'赛事中心':data.name)+' · 巅峰论道赛'
     if(!result){
       stamp.textContent='未找到这届公开赛程，请从历届赛事重新选择。'
     }else if(data.waiting){
