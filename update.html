@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11151e">
+<title>更新阵容工坊 · 巅峰论道赛</title>
+<link rel="icon" href="./mark.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0,#24354a,#101621 75%);color:#faf2df;font:16px/1.8 system-ui,sans-serif}
+main{width:min(460px,90vw);padding:32px 28px;border:1px solid #ad895963;border-radius:12px;background:#151e2c}
+header{display:flex;align-items:center;gap:10px;color:#e7bd79;letter-spacing:.12em}
+h1{font:600 28px/1.45 "Songti SC",serif;margin:20px 0 12px}
+p{color:#c9d6e4;margin:0 0 16px}
+small{display:block;color:#9db0c5}
+button{margin:18px 0 0;border:0;background:#f3c47b;color:#2d2011;font:inherit;padding:5px 20px;border-radius:5px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <header><img width="30" height="30" src="./mark.svg" alt="">巅峰论道赛</header>
+  <h1>更新阵容工坊</h1>
+  <p id="state" role="status">正在检查报名组件，更新后将自动打开工坊。</p>
+  <small>已保存的阵容会保留在当前浏览器。请勿清除站点数据。</small>
+  <button hidden>重新检查</button>
+</main>
+<script type="module">
+const status = document.querySelector('#state')
+const retry = document.querySelector('button')
+const enter = () => location.replace('./editor.html')
+retry.onclick = () => location.reload()
+function failed() {
+  status.textContent = navigator.onLine
+    ? '暂未完成更新。请稍后重试，或在草稿保存后关闭其他赛事站标签页再试。'
+    : '当前处于离线状态，请联网后重试。'
+  retry.hidden = false
+}
+async function upgrade() {
+  if (!('serviceWorker' in navigator) || !isSecureContext) return enter()
+  const workers = navigator.serviceWorker
+  const scope = new URL('./', location.href).href
+  // An old worker can still control this page even when a newer one is
+  // installed. Wait for the actual controller to acknowledge the upgrade.
+  const check = () => {
+    const current = workers.controller
+    if (!current) return
+    const channel = new MessageChannel()
+    channel.port1.onmessage = ({data}) => {
+      if (current === workers.controller && data?.ready && data.scope === scope) enter()
+    }
+    current.postMessage('summit:check-upgrade', [channel.port2])
+  }
+  workers.addEventListener('controllerchange', check)
+  const registration = await workers.register('./sw.js', {scope, updateViaCache:'none'})
+  if (!registration.installing) await registration.update()
+  check()
+}
+setTimeout(failed, 30000)
+upgrade().catch(failed)
+</script>
+</body>
+</html>

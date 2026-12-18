@@ -9,18 +9,28 @@ if (location.protocol === 'file:') {
   const editing = location.pathname.endsWith('/editor.html')
   const status = editing && document.createElement('button')
   if (editing) {
+    let changed = false
     status.className = 'cache-status'
     status.textContent = '准备离线资源…'
     status.type = 'button'
     status.title = '首次加载后可离线编辑，报名需联网'
     document.querySelector('header').after(status)
+    if (navigator.serviceWorker.controller) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        // Do not reload a tab that could be editing or submitting a draft.
+        changed = true
+        status.textContent = '工坊已更新，请等草稿保存后点击重新打开'
+        status.title = '在当前浏览器保留已保存的阵容'
+      })
+    }
     status.onclick = () => {
+      if (changed) return location.replace('./update.html')
       if (!navigator.serviceWorker.controller) return location.reload()
       status.textContent = '检查离线资源…'
       navigator.serviceWorker.controller.postMessage('prepare')
     }
     navigator.serviceWorker.onmessage = ({data}) => {
-      if (data?.source === 'summit') status.textContent = data.text
+      if (!changed && data?.source === 'summit') status.textContent = data.text
     }
   }
   navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).then(async () => {

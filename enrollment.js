@@ -2,6 +2,8 @@ import {esc} from './panel.js'
 import {competitionEntries, reconcile, requestId, reviews, reviewLabel} from './drafts.js'
 import {configuration, signupStatus} from './cloud.js'
 
+let loading
+
 async function request(config, action, data) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 30000)
@@ -28,18 +30,39 @@ async function request(config, action, data) {
 
 // The organizer issues a code through a separate channel. It exists only
 // in this dialog and the POST body. No query parameters or browser storage.
-export async function enroll({rows, dialog, record, sync}) {
+export async function enroll(options) {
+  const {rows, dialog, record, sync} = options
   const title = rows.length ? '提交参赛' : '查询报名'
-  dialog(title, '<p>正在读取报名信息…</p>')
+  loading?.abort()
+  const controller = new AbortController()
+  loading = controller
+  dialog(title, '<p class="signup-status" role="status">正在读取报名信息…</p><button id="retry-signup" type="button" class="primary" hidden>重试</button>')
   const modal = document.querySelector('#modal')
-  const waiting = modal.querySelector('p')
+  const waiting = modal.querySelector('.signup-status')
+  const retry = modal.querySelector('#retry-signup')
+  const current = () => modal.open && waiting.isConnected && !controller.signal.aborted
+  const cancel = () => { if (!modal.open || !waiting.isConnected) controller.abort() }
+  modal.addEventListener('close',cancel)
   let config
   try {
-    const site = await configuration()
-    config = site.cloud ? await signupStatus(site) : site.origin ? site : null
+    const site = await configuration(controller.signal)
+    if (!current()) return
+    config = site.cloud ? await signupStatus(site,controller.signal) : site.origin ? site : null
+  } catch (err) {
+    if (!current()) return
+    waiting.textContent = err.message + (rows.length ? `已保留所选的 ${rows.length} 套阵容。` : '草稿仍保存在本机。')
+    retry.hidden = false
+    retry.onclick = () => {
+      if (!current() || retry.disabled) return
+      retry.disabled = true
+      enroll(options)
+    }
+    return
+  } finally {
+    modal.removeEventListener('close',cancel)
+    if (loading === controller) loading = null
   }
-  catch { waiting.textContent = '暂时无法取得报名信息。请检查网络后重试，草稿仍保存在本机。'; return }
-  if (!modal.open || !waiting.isConnected) return
+  if (!current()) return
   if (!config) {
     waiting.textContent = '当前未开放线上报名。你可以继续编辑草稿，报名开放后再来提交。'
     return
@@ -67,13 +90,14 @@ export async function enroll({rows, dialog, record, sync}) {
   const status = scope.querySelector('.receipts')
   const hidden = () => { submit.hidden = true; note.hidden = true }
   input.oninput = () => {hidden(); status.textContent = ''}
-  const guard = event => { if (input.disabled) event.preventDefault() }
+  const guard = event => { if (scope.isConnected && input.disabled) event.preventDefault() }
   modal.addEventListener('cancel', guard)
   modal.addEventListener('close', () => {
     input.value = ''
     modal.removeEventListener('cancel', guard)
   }, {once:true})
   const run = async action => {
+    if (!modal.open || !scope.isConnected || input.disabled || (action === 'submit' && submit.hidden)) return
     const code = input.value.trim()
     hidden()
     if (!/^JGB-[A-Za-z0-9_-]{24}$/.test(code)) {
