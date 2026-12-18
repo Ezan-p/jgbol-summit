@@ -38,6 +38,34 @@ async function access(mode, read, handle) {
   })
 }
 
+// Separate database, so old editor tabs and draft exports never see the identity.
+// Serialize first use across tabs in one IndexedDB read/write transaction.
+export function signupIdentity({origin,event}) {
+  return new Promise((resolve,reject)=>{
+    const failed=()=>reject(Error('无法保存报名身份，请允许浏览器存储并重试。'))
+    const open=indexedDB.open(dbName+':signup',1)
+    open.onupgradeneeded=()=>open.result.createObjectStore('identities')
+    open.onerror=failed
+    open.onsuccess=()=>{
+      const db=open.result
+      const tx=db.transaction('identities','readwrite')
+      const store=tx.objectStore('identities')
+      const id=JSON.stringify([origin,event])
+      const req=store.get(id)
+      let identity
+      tx.oncomplete=()=>{db.close(); resolve(identity)}
+      tx.onabort=()=>{db.close(); failed()}
+      req.onsuccess=()=>{
+        identity=req.result
+        if(identity===undefined){
+          identity=key()+key()
+          store.add(identity,id)
+        }else if(!/^[0-9a-f]{64}$/.test(identity))tx.abort()
+      }
+    }
+  })
+}
+
 export function showFailure(error) {
   const box = document.querySelector('#loading')
   box.hidden = false
@@ -119,7 +147,7 @@ async function storeDraft(next, previous) {
 // A submission advances the local revision once to invalidate other open
 // editors. Its server receipt always refers to the submitted revision.
 export const requestId = row => row.id + '_r' + (row.revision - (row.submitted ? 1 : 0))
-export const reviews = {pending:'待复核', approved:'已通过', rejected:'已退回'}
+export const reviews = {pending:'待复核', approved:'已通过', rejected:'已退回', removed:'已移除'}
 export const reviewLabel = row => reviews[row.review] || '已参赛'
 
 export async function competitionEntries(rows) {
@@ -136,13 +164,14 @@ export function reconcile(event, receipts) {
   return access('readwrite', s => s.getAll(), (all, s) => {
     for (const item of all) {
       const row = item.entry
-      if (row.submitted && (row.event !== event || row.review !== 'pending')) continue
+      if (row.submitted && row.event !== event) continue
       const receipt = receipts.find(r => r.id === requestId(row))
       if (!receipt) continue
       if (!row.submitted) {
         Object.assign(row, {event, submitted:receipt.submitted, slot:receipt.slot})
         row.revision++
-      } else if (!receipt.review || receipt.review === row.review) continue
+      } else if (!receipt.review || receipt.review === row.review || row.review==='removed' ||
+                 (row.review!=='pending' && receipt.review!=='removed')) continue
       if (receipt.review) row.review = receipt.review
       s.put(item)
     }
