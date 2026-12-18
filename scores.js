@@ -107,11 +107,11 @@ function render(){
   $('#rulebook').hidden=tab!=='rules'
   let html=''
   if(tab!=='rules'){
-    if(!data||data.waiting)html='<article><h2>等待公布</h2><p>主办方发布后，本页会自动更新。'+(integrated?'<a href="editor.html">查看我的阵容 ›</a>':'')+'</p></article>'
+    if(tab==='replays')html=replayView.library()
+    else if(!data||data.waiting)html='<article><h2>等待公布</h2><p>主办方发布后，本页会自动更新。'+(integrated?'<a href="editor.html">查看我的阵容 ›</a>':'')+'</p></article>'
     else if(tab==='group')html='<div class="grid">'+data.groups.filter(g=>!filter.value||g.name===filter.value).map(group).join('')+'</div>'
     else if(tab==='mine')html=personal()
     else if(tab==='knockout')html=bracket()
-    else if(tab==='replays')html=replayView.library()
     else html=ranking()
   }
   $('#content').innerHTML=html
@@ -155,6 +155,11 @@ document.querySelector('main').onclick=e=>{
 
 // The shared spectator renderer is prepended by build_scores().
 import {configuration, readPublic, watch} from './cloud.js'
+// playback
+import {replayLibrary,recordings,attachRecordings} from './watch.js'
+
+replayView=replayLibrary({getData:()=>data,esc,render})
+// /playback
 
 const eventId=new URLSearchParams(location.search).get('event')
 const stamp=$('#status')
@@ -168,6 +173,9 @@ async function snapshot(){
   if(!/^[a-f0-9]{16}$/.test(id))return null
   const value=await readPublic(config,'events/'+id,true)
   if(value&&value.event!==id)throw Error()
+  // playback
+  if(config.cloud&&value)attachRecordings(value,await recordings())
+  // /playback
   return value
 }
 

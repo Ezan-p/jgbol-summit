@@ -7,10 +7,13 @@
   <title>赛事中心 · 巅峰论道赛</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="scores.css">
+<!-- playback -->
+  <link rel="stylesheet" href="replay.css">
+<!-- /playback -->
   <script type="module" src="scores.js"></script>
 <script defer src="offline.js"></script>
 </head>
-<body>
+<body data-recordings>
   <header>
     <a class="brand" href="index.html"><img src="mark.svg" width="33" height="33" alt="">巅峰论道赛</a>
     <div><a href="index.html">赛事首页</a><a href="editor.html">我的阵容</a><a href="history.html">历届赛事</a></div>
@@ -22,9 +25,15 @@
       <button data-tab="mine">我的赛程</button>
       <button data-tab="group">小组积分</button>
       <button data-tab="knockout">晋级图</button>
+<!-- playback -->
+      <button data-tab="replays" hidden>回放</button>
+<!-- /playback -->
       <button data-tab="ranking">排名</button>
       <button data-tab="rules">规则</button>
     </nav>
+<!-- playback -->
+    <div id="filmMessage" role="status" hidden></div>
+<!-- /playback -->
     <div id="filter" hidden><label>筛选小组 <select aria-label="筛选小组"></select></label>胜 3 分 · 平 1 分 · 负 0 分</div>
     <div id="content"></div>
     <article id="rulebook">
@@ -53,5 +62,39 @@
     </article>
     <footer>巅峰论道赛　·　<a href="history.html">查阅历届赛果</a></footer>
   </main>
+  <dialog id="replay" aria-labelledby="replayTitle">
+  <div class="replay-heading">
+    <strong id="replayTitle">网页回放</strong>
+    <span id="replayTeams"></span>
+    <button id="replayClose" aria-label="关闭回放" title="关闭回放 (Esc)" autofocus>×</button>
+  </div>
+  <div id="replayLoading" role="status">正在读取战报…</div>
+  <div id="replayPlayer" hidden>
+    <canvas width="1920" height="1080" aria-label="战斗动画，左侧为攻方，右侧为守方"></canvas>
+    <div class="replay-controls">
+      <div class="replay-info">
+        <span id="replayAction"></span><span id="replayCount"></span>
+        <span id="replayTime"></span>
+      </div>
+      <input type="range" min="0" step="0.01" value="0" aria-label="回放进度" id="replayProgress">
+      <div class="replay-buttons">
+        <button id="replayToggle" class="primary">暂停</button>
+        <button id="replayPrev" title="暂停并查看上一动作 (←)">上一招</button>
+        <button id="replayNext" title="暂停并查看下一动作 (→)">下一招</button>
+        <select id="replayRound" aria-label="跳转回合"></select>
+        <span class="replay-spacer"></span>
+        <button id="replaySound" aria-pressed="false">开启声音</button>
+        <select id="replaySpeed" aria-label="播放速度">
+          <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+          <option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+        </select>
+        <button id="replayEnd">看结果</button>
+        <button id="replayAdvance" hidden>下一局</button>
+        <button id="replayFull">全屏</button>
+      </div>
+      <small id="replayNote" role="status" hidden></small>
+    </div>
+  </div>
+</dialog>
 </body>
 </html>

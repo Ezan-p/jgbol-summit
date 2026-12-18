@@ -1,4 +1,7 @@
 import {configuration, readPublic, watch} from './cloud.js'
+// playback
+import {recordings} from './watch.js'
+// /playback
 
 const $=s=>document.querySelector(s)
 const refresh=$('#refresh')
@@ -12,13 +15,28 @@ function edition(row){
   card.querySelector('h2').textContent=row.name
   card.querySelector('p').textContent=row.count+' 支队伍　·　已结束 '+row.done+' / '+row.total+' 场'
   card.querySelector('.open').href=url
+// playback
+  if(row.replay_count){
+    const films=card.querySelector('.films')
+    films.hidden=false
+    films.href=url+'#replays'
+    films.textContent='回放 '+row.replay_count+' 局'
+  }
+// /playback
   card.querySelector('.rank').href=url+'#ranking'
   card.querySelector('.tree-link').href=url+'#knockout'
   return card
 }
 async function load(){
   try{
-    const rows=await readPublic(await configuration(),'history')
+    const config=await configuration()
+    const rows=await readPublic(config,'history')
+    // playback
+    if(config.cloud&&rows.length){
+      const index=await recordings()
+      for(const row of rows)if(index?.[row.event]?.count)row.replay_count=index[row.event].count
+    }
+    // /playback
     const content=JSON.stringify(rows)
     if(content!==previous)$('#editions').replaceChildren(...rows.map(edition))
     previous=content

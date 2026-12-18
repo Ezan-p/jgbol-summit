@@ -160,3 +160,56 @@ footer a{font-size:inherit}
   #rulebook p{font-size:14px}
   #editions article{padding:21px}
 }
+
+/* Public recordings. The compact cards use the same controls as the library. */
+#editions .links{flex-wrap:wrap;gap:12px}
+#editions .films{color:#a9dfd0}
+#filmMessage:not([hidden]){color:var(--gold);padding:0 0 14px}
+.play-film,.copy-film,.film-pick summary{font-size:13px;font-weight:500;line-height:20px}
+.play-film,.film-pick summary{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+  color:#f9dba4;background:#d5973514;border:1px solid #e9bb6f59;border-radius:6px;padding:6px 11px
+}
+.play-film:hover,.film-pick summary:hover{border-color:var(--gold);background:#dba04b26}
+.film-pick summary{display:list-item;width:max-content;max-width:100%}
+.film-pick,.film-quick{margin-top:12px}
+.film-pick[open] summary{margin-bottom:10px}
+.film-pick>.play-film{width:100%;margin-top:8px}
+.film-quick,.film-row,.film-head,.film-filters,.film-filters label{display:flex;align-items:center;gap:12px}
+.film-row{padding:9px 0;border-top:1px solid var(--line)}
+.film-row .copy-film{margin-left:auto;padding:6px 0;color:#a7ccda}
+.film-row .copy-film:hover{color:white}
+.film-row small,.film-quick small{font-size:12px}
+.film-filters{flex-wrap:wrap;margin-bottom:18px}
+.film-filters input[type=search]{width:min(300px,100%);color:inherit;font:inherit;background:#162331;border:1px solid #a8bdd448;border-radius:7px;padding:9px 12px}
+.film-filters input::placeholder{color:#acbbc6}
+.film-filters label{margin-left:auto;gap:6px;font-size:14px;color:#d5dee4;cursor:pointer}
+.film-filters input[type=checkbox]{margin:0;accent-color:var(--gold);width:16px;height:16px}
+.film-filters select{margin-left:0;background:#162331;padding:9px 12px}
+.film-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:16px}
+.film-card{align-self:start;padding:14px 20px 6px}
+.film-head{min-height:34px;justify-content:space-between}
+.film-head small{color:#aacec7}
+.film-duo{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr);padding:10px 0 18px}
+.film-duo span{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.film-duo span:last-child{text-align:right}
+.film-duo small{display:block;font-size:12px;margin-bottom:2px}
+.film-duo b{text-align:center;letter-spacing:.04em}
+#replay{--text:#f4f0e9;--accent:#efbb69;border:1px solid var(--line);border-radius:12px}
+#replay button,#replay select{background:#28323e;color:#f4f0e9;border:1px solid #45505e;border-radius:6px}
+#replay button:hover{border-color:#dbb378}
+#replay button.primary{background:var(--gold);color:#251b0e;font-weight:600}
+#replay [aria-pressed=true]{color:var(--gold);box-shadow:none}
+#replay :disabled{opacity:.5}
+@media(max-width:660px){
+  .film-grid{gap:12px}
+  .film-card{padding:10px 14px 4px}
+  .film-filters{gap:10px}
+  .film-filters input[type=search]{width:100%}
+  .film-filters select{width:50%}
+  .duel .film-row{flex-wrap:wrap;gap:4px 7px}
+  .duel .film-row .play-film{padding-inline:6px}
+  .duel .film-row small{display:none}
+  .film-duo span{font-size:15px}
+  nav:has([data-tab=replays]:not([hidden])) button{font-size:clamp(12px,3.5vw,15px);padding-inline:2px}
+}
