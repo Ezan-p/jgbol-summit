@@ -29,6 +29,7 @@ function setupWorkshop(template, register) {
   const title = screen.querySelector('h2')
   const track = screen.querySelector('.offline-track')
   const count = screen.querySelector('.offline-progress')
+  const engine = screen.querySelector('.offline-engine')
   const retry = screen.querySelector('.primary')
   const tip = screen.querySelector('p')
   const hint = tip.textContent
@@ -50,27 +51,66 @@ function setupWorkshop(template, register) {
   screen.oncancel = dismiss
   screen.onkeydown = event => event.stopPropagation()
 
-  function fail() {
+  let cacheReady = false
+  let engineState = 'waiting'
+
+  function finish() {
+    if (changed || !cacheReady) return
+    if (engineState === 'failed') return fail(true)
+    if (engineState !== 'ready') {
+      status.textContent = engine.textContent
+      return
+    }
+    status.textContent = '离线编辑已就绪'
+    dismiss()
+  }
+
+  async function startEngine() {
+    if (engineState !== 'waiting') return
+    engineState = 'starting'
+    engine.textContent = '正在启动战力引擎…'
+    try {
+      const {warmup} = await import('./engine.js')
+      await warmup(({stage, percent}) => {
+        if (stage === 'files') engine.textContent = '读取战力引擎文件　' + percent + '%'
+        if (stage === 'init') engine.textContent = '正在初始化战力引擎…'
+        if (stage === 'rules') engine.textContent = '正在载入战力规则…'
+        if (cacheReady && !changed) status.textContent = engine.textContent
+      })
+      engineState = 'ready'
+      engine.textContent = '战力引擎已就绪'
+    } catch {
+      engineState = 'failed'
+      engine.textContent = '战力引擎启动失败'
+    }
+    finish()
+  }
+
+  function fail(engineFailed = false) {
+    if (changed) return
     clearTimeout(timer)
-    status.textContent = '离线资源未完整缓存，点击重试'
-    title.textContent = '离线资源尚未备齐'
-    tip.textContent = '请检查网络和本机存储空间，或先联网使用工坊。'
-    track.hidden = count.hidden = true
+    status.textContent = engineFailed ? '战力引擎启动失败，点击重试' : '离线资源未完整缓存，点击重试'
+    title.textContent = engineFailed ? '战力引擎启动失败' : '离线资源尚未备齐'
+    tip.textContent = engineFailed ? '请重试，或先进入工坊查看已保存的阵容。' : '请检查网络和本机存储空间，或先联网使用工坊。'
+    track.hidden = count.hidden = engine.hidden = true
     retry.hidden = false
   }
-  function resetScreen() {
-    title.textContent = '正在准备离线资源'
-    tip.textContent = hint
-    track.hidden = count.hidden = false
-    track.removeAttribute('aria-valuenow')
-    retry.hidden = true
-  }
+
   async function prepare() {
-    resetScreen()
+    title.textContent = '正在准备阵容工坊'
+    tip.textContent = hint
+    track.hidden = count.hidden = engine.hidden = false
+    retry.hidden = true
+    if (engineState === 'failed') engineState = 'waiting'
+    if (cacheReady) {
+      startEngine()
+      return finish()
+    }
+    track.removeAttribute('aria-valuenow')
     status.textContent = count.textContent = '正在检查本机缓存…'
     // A failed installation can leave workers.ready pending indefinitely.
     clearTimeout(timer)
-    timer = setTimeout(fail, 30000)
+    timer = setTimeout(() => fail(), 30000)
     try {
       let worker = workers.controller
       if (!worker) {
@@ -90,27 +130,27 @@ function setupWorkshop(template, register) {
   retry.onclick = prepare
   status.onclick = () => {
     if (changed) return location.replace('./update.html')
+    if (cacheReady && engineState === 'ready') return
     foreground = true
     show()
-    if (track.hasAttribute('aria-valuenow') && retry.hidden) return
-    prepare()
+    if (!retry.hidden) prepare()
   }
   workers.addEventListener('message', ({data, source}) => {
     if (changed || data?.source !== 'summit' || (workers.controller && source !== workers.controller)) return
     clearTimeout(timer)
-    status.textContent = data.text
     if (data.state === 'failed') return fail()
-    if (data.state === 'preparing') {
-      if (!retry.hidden) resetScreen()
+    if (!retry.hidden) return
+    cacheReady = data.state === 'ready'
+    if (!cacheReady) {
       show()
-      const percent = Math.floor(100 * data.done / data.total)
-      track.setAttribute('aria-valuenow', percent)
-      track.style.setProperty('--done', percent + '%')
-      count.textContent = percent + '%　·　已缓存 ' + data.done + ' / ' + data.total + ' 项'
-    } else {
-      track.removeAttribute('aria-valuenow')
-      dismiss()
+      status.textContent = data.text
     }
+    const percent = Math.floor(100 * data.done / data.total)
+    track.setAttribute('aria-valuenow', percent)
+    track.style.setProperty('--done', percent + '%')
+    count.textContent = percent + '%　·　已缓存 ' + data.done + ' / ' + data.total + ' 项'
+    if (data.engineCached || cacheReady) startEngine()
+    finish()
   })
   if (workers.controller) {
     // Check the current cache immediately. A warm visit needs no loading screen.

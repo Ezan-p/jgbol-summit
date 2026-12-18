@@ -48,19 +48,48 @@ export function showFailure(error) {
   box.append(retry)
 }
 
-let initialized = false
+function engineProgress(notice) {
+  const stages = {
+    files:'正在读取战力引擎文件',
+    init:'正在初始化战力引擎',
+    rules:'正在载入战力规则',
+    calculate:'正在计算阵容战力'
+  }
+  notice.classList.add('engine-progress')
+  notice.innerHTML = '<span role="status"></span><b></b><progress max="100" aria-label="战力引擎加载进度"></progress>'
+  const [label, detail, bar] = notice.children
+  return ({stage, percent}) => {
+    if (label.textContent !== stages[stage]) label.textContent = stages[stage]
+    if (percent != null) {
+      detail.textContent = percent + '%'
+      bar.value = percent
+    } else {
+      const steps = Object.keys(stages)
+      detail.textContent = (steps.indexOf(stage) + 1) + ' / ' + steps.length
+      bar.removeAttribute('value')
+    }
+  }
+}
+
 async function calculate(action, value) {
-  // Lazy initialization keeps the landing form and saved snapshots usable
-  // while the engine itself is still uncached.
+  // A player can enter before warmup finishes, or use an online-only browser.
+  const {evaluate, engineReady} = await import('./engine.js')
+  const initialized = engineReady()
   const notice = document.createElement('div')
   notice.className = 'calculating'
-  notice.setAttribute('role','status')
-  notice.textContent = initialized ? '正在复算战力…' : '首次加载本地战力引擎，请稍候…'
-  const timer = setTimeout(() => (document.querySelector('dialog[open]') || document.body).append(notice), 350)
+  let update, timer
+  if (!initialized) {
+    update = engineProgress(notice)
+    update({stage:'files'})
+  } else {
+    notice.setAttribute('role','status')
+    notice.textContent = '正在复算战力…'
+  }
+  const submit = action === 'new' && document.querySelector('#signup button[type=submit]')
+  if (submit && !initialized) submit.after(notice)
+  else timer = setTimeout(() => (document.querySelector('dialog[open]') || document.body).append(notice), 350)
   try {
-    const {evaluate} = await import('./engine.js')
-    const next = await evaluate(action, value)
-    initialized = true
+    const next = await evaluate(action, value, update)
     if (!next?.summary?.name?.trim() || !next.summary.lineup_style?.trim())
       throw Error('请填写玩家昵称和阵容流派。')
     return next

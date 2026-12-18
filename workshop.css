@@ -14,6 +14,29 @@ a.brand { text-decoration:none }
 }
 @keyframes spin { to {transform:rotate(360deg)} }
 @media(prefers-reduced-motion:reduce) { .calculating::before { animation:none } }
+.engine-progress {
+  display:grid; grid-template-columns:1fr auto; gap:7px 12px; width:320px;
+  font-size:14px; color:#ffe3ad; background:#121d2b; border-color:#967545;
+}
+.engine-progress::before { content:none }
+.engine-progress b { color:#ffd184; font-variant-numeric:tabular-nums }
+.engine-progress progress {
+  grid-column:1/-1; width:100%; height:6px; border:0; border-radius:5px;
+  overflow:hidden; background:#374353; accent-color:#f4c076; appearance:none;
+}
+.engine-progress progress::-webkit-progress-bar { background:transparent }
+.engine-progress progress::-webkit-progress-value { background:linear-gradient(90deg,#d5954a,#ffdf99) }
+.engine-progress progress::-moz-progress-bar { background:#f4c076 }
+.engine-progress progress:indeterminate {
+  background:linear-gradient(90deg,transparent,#ffdb8d,transparent) 0 0 / 55% 100% no-repeat #374353;
+  animation:checking 1.2s ease-in-out infinite alternate;
+}
+@media(prefers-reduced-motion:reduce) { .engine-progress progress:indeterminate { animation:none } }
+#signup button:has(+ .engine-progress) { display:none }
+#signup .engine-progress {
+  position:static; transform:none; width:100%; margin-top:24px; padding:6px 12px 9px;
+  box-shadow:none; gap:5px 8px;
+}
 .draft-actions { display:flex; gap:6px }
 .draft-actions [value="remove"] { color:#e6ada8 }
 .entry-count { justify-content:flex-start; gap:10px }
@@ -112,6 +135,7 @@ body:has(.offline-screen[open]) { overflow:hidden }
 @keyframes checking { to {background-position:100% 0} }
 @media(prefers-reduced-motion:reduce) { .offline-track i { animation:none!important; transition:none } }
 .offline-progress { color:#ffda93; font-size:16px; font-variant-numeric:tabular-nums }
+.offline-engine { margin-top:5px; color:#ffe8bf; font-variant-numeric:tabular-nums }
 .offline-screen p { margin:10px auto 16px; color:#c6d2e1; line-height:1.7 }
 .offline-screen button { min-height:42px; padding-inline:22px; border-radius:5px }
 .offline-screen .enter { color:#f3d69d; border-color:#a48254; background:#192638 }
