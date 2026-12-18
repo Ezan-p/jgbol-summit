@@ -1,18 +1,6 @@
 import {esc} from './panel.js'
-import {competitionEntries, reconcile, requestId} from './drafts.js'
-
-async function endpoint() {
-  const res = await fetch('./data/signup.json', {cache:'no-store', credentials:'omit'})
-  if (!res.ok) throw Error('无法读取报名信息。联网后可重试。')
-  const config = await res.json()
-  if (!config.endpoint) return null
-  const base = new URL(config.endpoint)
-  const local = ['localhost','127.0.0.1','[::1]'].includes(base.hostname)
-  if (!(base.protocol === 'https:' || (local && base.protocol === 'http:')) || base.username || base.password ||
-      base.pathname !== '/' || base.search || base.hash || !/^[\w-]{1,64}$/.test(config.event))
-    throw Error('赛事报名地址无效，请联系主办方。')
-  return {event:config.event, origin:base.origin}
-}
+import {competitionEntries, reconcile, requestId, reviews, reviewLabel} from './drafts.js'
+import {configuration, signupStatus} from './cloud.js'
 
 async function request(config, action, data) {
   const controller = new AbortController()
@@ -31,7 +19,10 @@ async function request(config, action, data) {
       : '未连接到报名服务。请检查网络和报名时间，草稿仍保存在本机。')
   } finally { clearTimeout(timer) }
   if (!response.ok) throw Error(output.error || '报名请求失败，请稍后重试。')
-  if (output.event !== config.event || !Array.isArray(output.entries)) throw Error('赛事信息不匹配，请刷新页面。')
+  if (output.event !== config.event || typeof output.open !== 'boolean' ||
+      !Number.isInteger(output.limit) || !Array.isArray(output.entries) ||
+      output.entries.some(row => !row?.submitted || (config.cloud && !Object.hasOwn(reviews,row.review))))
+    throw Error('赛事回执无效，请重新查询。')
   return output
 }
 
@@ -43,14 +34,19 @@ export async function enroll({rows, dialog, record, sync}) {
   const modal = document.querySelector('#modal')
   const waiting = modal.querySelector('p')
   let config
-  try { config = await endpoint() }
+  try {
+    const site = await configuration()
+    config = site.cloud ? await signupStatus(site) : site.origin ? site : null
+  }
   catch { waiting.textContent = '暂时无法取得报名信息。请检查网络后重试，草稿仍保存在本机。'; return }
   if (!modal.open || !waiting.isConnected) return
   if (!config) {
     waiting.textContent = '当前未开放线上报名。你可以继续编辑草稿，报名开放后再来提交。'
     return
   }
+  const notice = config.cloud ? '提交后原稿只读，复核通过后报名才生效。' : '提交成功后无法修改或撤回。'
   dialog(title, `<div class="online-signup">
+    ${config.cloud ? `<strong>${esc(config.name)} · ${config.open?'报名中':'报名已截止，可查询回执'}</strong>` : ''}
     <small>赛事　${esc(config.event)} · ${esc(config.origin)}</small>
     ${rows.map(record).join('')}
     <form autocomplete="off">
@@ -59,7 +55,7 @@ export async function enroll({rows, dialog, record, sync}) {
     </form>
     <p class="hint">参赛码仅用于本次核验，不会保存在草稿中。</p>
     <div class="receipts" role="status"></div>
-    <p class="lock-note" hidden>确认后会发送以上玩家资料与阵容，主办方将复算战力。提交成功后无法修改或撤回。</p>
+    <p class="lock-note" hidden>确认后会发送以上玩家资料与阵容，主办方将复算战力。${notice}</p>
     <button class="primary" id="finalize" hidden>确认参赛</button>
     <button data-act="contest:list">返回我的阵容</button>
   </div>`,true)
@@ -87,25 +83,27 @@ export async function enroll({rows, dialog, record, sync}) {
     const sending = action === 'submit'
     const controls = modal.querySelectorAll('button, input')
     for (const control of controls) control.disabled = true
-    status.textContent = sending ? '正在提交并复核阵容…' : '正在查询名额…'
+    status.textContent = sending ? '正在提交阵容…' : '正在查询名额…'
     try {
       const data = {code}
       if (sending) data.entries = await competitionEntries(rows)
       const result = await request(config,action,data)
       const receipts = result.entries
-      const room = result.limit - receipts.length
+      const used = receipts.filter(r => r.review !== 'rejected').length
+      const room = result.limit - used
       const matches = rows.filter(row => receipts.some(receipt => receipt.id === requestId(row)))
       try { sync(await reconcile(config.event,receipts)) }
       catch {
         status.textContent = '已收到赛事回执，但无法更新本机记录。请检查存储空间后用原参赛码查询，避免重复报名。'
         return
       }
-      let info = `已参赛 ${receipts.length} / ${result.limit} 套，剩余 ${room} 个名额。`
+      let info = `已占用 ${used} / ${result.limit} 个名额，剩余 ${room} 个名额。`
       if (matches.length && matches.length === rows.length) {
-        info = sending ? '报名成功，请保留参赛码以便查询。' : '所选阵容已报名。'
+        if (config.cloud) info = '所选阵容已接收，请保留参赛码以便查询。' + info
+        else info = sending ? '报名成功，请保留参赛码以便查询。' : '所选阵容已报名。'
         input.value = ''
       } else if (!result.open) info += ' 报名已关闭。'
-      else if (matches.length) info += ' 部分阵容已报名，请重新选择。'
+      else if (matches.length) info += ' 部分阵容已提交，请重新选择。'
       else if (room < rows.length) info += ' 名额不足，请重新选择。'
       else if (rows.length && !sending) {
         note.hidden = false
@@ -113,7 +111,12 @@ export async function enroll({rows, dialog, record, sync}) {
         submit.textContent = `确认参赛（${rows.length} 套）`
       }
       status.innerHTML = `<strong>${esc(info)}</strong>` + receipts.map(r =>
-        `<div>第 ${esc(r.slot)} 套　${esc(r.name)} · ${esc(r.lineup_style)}　战力 ${Number(r.power).toLocaleString('zh-CN')}</div>`).join('')
+        `<div class="receipt"><b class="${esc(r.review || '')}">${reviewLabel(r)}${r.review==='approved'?' · 报名成功':''}</b>
+        ${r.review==='rejected'?'原':''}第 ${esc(r.slot)} 套　${esc(r.name)} · ${esc(r.lineup_style)}　战力 ${Number(r.power).toLocaleString('zh-CN')}</div>`).join('')
+      if (receipts.some(r => r.review === 'pending'))
+        status.insertAdjacentHTML('beforeend','<p>待复核的阵容已占用名额，复核通过后报名才生效。请稍后查询。</p>')
+      if (receipts.some(r => r.review === 'rejected'))
+        status.insertAdjacentHTML('beforeend','<p>已退回的阵容已释放名额。报名期间可在「我的阵容」复制原稿，修改后重新提交。</p>')
     } catch (err) { status.textContent = err.message }
     finally { for (const control of controls) control.disabled = false }
   }

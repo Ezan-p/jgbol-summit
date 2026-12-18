@@ -1,5 +1,6 @@
 import {avatar, portrait, heroName, esc} from './panel.js'
 import {enroll} from './enrollment.js'
+import {reviewLabel} from './drafts.js'
 
 const $ = s => document.querySelector(s)
 const modal = $('#modal')
@@ -23,7 +24,7 @@ export function competition({m,api,btn,dialog,grid,enqueue,message,render,curren
   function status(entry) {
     rows = [entry,...rows.filter(r => r.id !== entry.id)]
     nav()
-    return entry.submitted ? '已参赛 · 只读' : '已自动保存到本机'
+    return entry.submitted ? reviewLabel(entry) + ' · 只读' : '已自动保存到本机'
   }
 
   function readOnly(root) {
@@ -109,7 +110,7 @@ export function competition({m,api,btn,dialog,grid,enqueue,message,render,curren
       <small class="lineup-style">阵容流派 · ${esc(row.lineup_style)}</small>
       <div class="faces">${faces || '<small class="empty-team">尚未选择出战神仙</small>'}</div>
       <div class="score"><em>战力 ${row.power.toLocaleString('zh-CN')}</em>
-      <small>${row.submitted?'参赛 '+time(row.submitted):'保存 '+time(row.updated)}</small></div>
+      <small>${row.submitted?'提交 '+time(row.submitted):'保存 '+time(row.updated)}</small></div>
     </div>`
   }
 
@@ -118,7 +119,7 @@ export function competition({m,api,btn,dialog,grid,enqueue,message,render,curren
       rows = updated
       const active = current()
       const saved = rows.find(row => row.id === active?.id)
-      if (saved?.submitted && active.revision + 1 === saved.revision) {
+      if (saved?.submitted && active.revision + (active.submitted ? 0 : 1) === saved.revision) {
         Object.assign(active,saved)
         render()
       } else nav()
@@ -144,7 +145,7 @@ export function competition({m,api,btn,dialog,grid,enqueue,message,render,curren
       ${btn('contest:query','查询报名','','mini')}
       ${btn('contest:new','新建阵容','plus','mini')}</div>
       <div class="entries">${records.map((r,i) => `<article>
-        ${r.submitted?`<span class="entered">已参赛</span>`:`<input type="checkbox" value="${i}" aria-label="选中 ${esc(r.name)}">`}
+        ${r.submitted?`<span class="entered ${esc(r.review || '')}">${reviewLabel(r)}</span>`:`<input type="checkbox" value="${i}" aria-label="选中 ${esc(r.name)}">`}
         ${record(r)}
         <div class="draft-actions" data-index="${i}">
           <button class="mini" value="open">${r.submitted?'查看':'编辑'}</button>

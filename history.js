@@ -1,5 +1,8 @@
+import {configuration, readPublic, watch} from './cloud.js'
+
 const $=s=>document.querySelector(s)
 const refresh=$('#refresh')
+let previous
 function edition(row){
   if(!/^[a-f0-9]{16}$/.test(row.event))throw Error()
   const card=$('#edition').content.cloneNode(true)
@@ -14,19 +17,15 @@ function edition(row){
   return card
 }
 async function load(){
-  refresh.disabled=true
   try{
-    const response=await fetch('data/history.json',{cache:'no-cache',signal:AbortSignal.timeout?.(12000)})
-    if(!response.ok)throw Error()
-    const rows=await response.json()
-    $('#editions').replaceChildren(...rows.map(edition))
+    const rows=await readPublic(await configuration(),'history')
+    const content=JSON.stringify(rows)
+    if(content!==previous)$('#editions').replaceChildren(...rows.map(edition))
+    previous=content
     $('#empty').hidden=rows.length!==0
     $('#status').textContent='已收录 '+rows.length+' 届赛事'
   }catch{
     $('#status').textContent='赛事列表暂时无法加载，请稍后刷新。'
-  }finally{
-    refresh.disabled=false
   }
 }
-refresh.onclick=load
-load()
+watch(load, {button:refresh, interval:120000})

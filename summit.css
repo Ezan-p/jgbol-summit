@@ -31,7 +31,7 @@ clip-path:var(--mask);background:linear-gradient(110deg,#ffeabc,#efbc69,#ffedb1,
 .action:hover{filter:brightness(1.17)}
 .action:focus-visible{filter:brightness(1.24)}
 .summary{min-height:var(--foot);color:#d0d8db;font-size:15px;letter-spacing:.07em;gap:12px}
-.summary p{margin:0;gap:21px}
+.summary p{margin:0;gap:21px;overflow-wrap:anywhere;min-width:0;padding-right:12px}
 .summary p::before{content:"";width:7px;height:7px;background:var(--gold);transform:rotate(45deg);box-shadow:0 0 0 3px var(--dark),0 0 0 4px #c89756}
 .summary p i{height:1em;border-left:1px solid #9b825b}
 .summary button{color:var(--paper);flex:none}

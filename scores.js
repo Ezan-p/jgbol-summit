@@ -3,7 +3,7 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const integrated=false
 const filter=$('#filter select')
 const tabs=[...document.querySelectorAll('nav button')]
-let data,previous,selected,pins=[]
+let data,previous,selected,pins=[],replayView
 
 
 const known=k=>k&&Object.hasOwn(data.teams,k)
@@ -15,7 +15,7 @@ function fixture(m,focus){
   const side=k=>`<div class="${k&&k===m.winner?'win':''}">${team(k)}</div>`
   const outcome=m.done&&focus&&m.winner?(m.winner===focus?'胜':'负'):status(m)
   return `<div class="fixture"><small>#${m.number}　${esc(m.stage)} <em>${outcome}</em></small>
-    <div>${side(m.teams[0])}<b>${score}</b>${side(m.teams[1])}</div></div>`
+    <div>${side(m.teams[0])}<b>${score}</b>${side(m.teams[1])}</div>${replayView?.controls(m)||''}</div>`
 }
 function group(g){
   const rows=g.table.map((r,i)=>`<tr class="${g.complete&&i<2?'win':''}"><td>${i+1}</td><td>${team(r.team)}</td>
@@ -35,7 +35,7 @@ function bracket(){
   }
   const card=m=>`<article class="duel"><small>#${m.number}　${esc(m.stage)} <em>${status(m)}</em></small>
     ${m.teams.map((k,i)=>`<div class="${k&&m.winner===k?'win':''}"><small>${source(m.sources[i])}</small>
-      ${team(k)}<strong>${m.started?m.score[i]:'–'}</strong></div>`).join('')}</article>`
+      ${team(k)}<strong>${m.started?m.score[i]:'–'}</strong></div>`).join('')}${replayView?.controls(m)||''}</article>`
   function bye(key){
     const g=data.groups.find(g=>g.name===key.slice(0,-1))
     const k=g.complete?g.table[Number(key.slice(-1))-1].team:null
@@ -98,22 +98,24 @@ function hero(next){
 }
 function render(){
   const next=data?.matches?.find(m=>m.number===data.next)
-  const tab=tabs.find(b=>b.dataset.tab===location.hash.slice(1))?.dataset.tab||
+  const tab=tabs.find(b=>!b.hidden&&b.dataset.tab===location.hash.slice(1))?.dataset.tab||
     (!data||data.waiting?'rules':!next?'ranking':next.group?'group':'knockout')
   const left=$('.tree')?.scrollLeft||0
-  $('#hero').innerHTML=hero(next)
+  $('#hero').innerHTML=tab==='replays'?replayView.banner():hero(next)
   tabs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab))
   $('#filter').hidden=tab!=='group'||!data||data.waiting===true
   $('#rulebook').hidden=tab!=='rules'
   let html=''
   if(tab!=='rules'){
-    if(!data||data.waiting)html='<article><h2>等待公布</h2><p>请在主办方公布分组后刷新本页。'+(integrated?'<a href="editor.html">查看我的阵容 ›</a>':'')+'</p></article>'
+    if(!data||data.waiting)html='<article><h2>等待公布</h2><p>主办方发布后，本页会自动更新。'+(integrated?'<a href="editor.html">查看我的阵容 ›</a>':'')+'</p></article>'
     else if(tab==='group')html='<div class="grid">'+data.groups.filter(g=>!filter.value||g.name===filter.value).map(group).join('')+'</div>'
     else if(tab==='mine')html=personal()
     else if(tab==='knockout')html=bracket()
+    else if(tab==='replays')html=replayView.library()
     else html=ranking()
   }
   $('#content').innerHTML=html
+  if(tab==='replays')replayView.applyFilters()
   if($('.tree'))$('.tree').scrollLeft=left
 }
 
@@ -152,33 +154,29 @@ document.querySelector('main').onclick=e=>{
 
 
 // The shared spectator renderer is prepended by build_scores().
+import {configuration, readPublic, watch} from './cloud.js'
+
 const eventId=new URLSearchParams(location.search).get('event')
 const stamp=$('#status')
 const refreshButton=$('#refresh')
-async function read(path){
-  const res=await fetch('data/'+path+'.json',{cache:'no-cache',signal:AbortSignal.timeout?.(12000)})
-  if(res.status===404)return null
-  if(!res.ok)throw Error()
-  return res.json()
-}
 
 async function snapshot(){
-  const current=eventId===null?await read('current'):null
+  const config=await configuration()
+  const current=eventId===null?await readPublic(config,'current'):null
   if(current?.waiting)return {waiting:true}
   const id=eventId??current?.event
   if(!/^[a-f0-9]{16}$/.test(id))return null
-  const value=await read('events/'+id)
+  const value=await readPublic(config,'events/'+id,true)
   if(value&&value.event!==id)throw Error()
   return value
 }
 
 async function refresh(){
-  if(refreshButton.disabled)return
-  refreshButton.disabled=true
   try{
     const result=await snapshot()
     const old=data?.event
     data=result??{waiting:true}
+    replayView?.update(data.event!==old)
     if(data.event!==old&&!data.waiting){
       filter.replaceChildren(new Option('全部小组',''),...data.groups.map(g=>new Option(g.name+' 组',g.name)))
       pins=[]
@@ -188,7 +186,10 @@ async function refresh(){
       }catch{}
       selected=pins[0]||''
     }
-    render()
+    const content=JSON.stringify(data)
+    if(content!==previous)render()
+    replayView?.openLink()
+    previous=content
     document.title=(data.waiting?'赛事中心':data.name)+' · 巅峰论道赛'
     if(!result){
       stamp.textContent='未找到这届公开赛程，请从历届赛事重新选择。'
@@ -200,10 +201,7 @@ async function refresh(){
     }
   }catch{
     stamp.textContent=data?.event?'刷新失败，保留上次赛果。':'赛程暂时无法加载，请稍后刷新。'
-  }finally{
-    refreshButton.disabled=false
   }
 }
-refreshButton.onclick=refresh
 render()
-refresh()
+watch(refresh, {button:refreshButton})

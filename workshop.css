@@ -19,9 +19,15 @@ a.brand { text-decoration:none }
 .entry-count { justify-content:flex-start; gap:10px }
 .entry-count button:last-child { margin-left:auto }
 .online-signup { overflow-wrap:anywhere }
+.online-signup > small {display:block; margin-top:6px}
 .online-signup form { margin-top:15px }
 .online-signup .record { border-bottom:1px solid #374355 }
 .online-signup .receipts {line-height:1.9; margin-bottom:16px; color:var(--gold)}
+.receipts .receipt {border-top:1px solid #374355; margin-top:8px; padding-top:8px; color:inherit}
+.receipt b {margin-right:6px; color:var(--ok)}
+.receipt .pending, .entered.pending {color:var(--gold)}
+.receipt .rejected, .entered.rejected {color:#f5afa5}
+.receipts p {font-size:13px; margin:8px 0; color:#c7d3df}
 .online-signup button { margin-right:10px }
 .entry-actions #check-entries { margin-left:auto }
 @media(max-width:1150px) {

@@ -87,7 +87,11 @@ async function storeDraft(next, previous) {
   })
 }
 
-export const requestId = row => row.id + '_r' + row.revision
+// A submission advances the local revision once to invalidate other open
+// editors. Its server receipt always refers to the submitted revision.
+export const requestId = row => row.id + '_r' + (row.revision - (row.submitted ? 1 : 0))
+export const reviews = {pending:'待复核', approved:'已通过', rejected:'已退回'}
+export const reviewLabel = row => reviews[row.review] || '已参赛'
 
 export async function competitionEntries(rows) {
   const results = await Promise.all(rows.map(r => api('load', r)))
@@ -103,11 +107,14 @@ export function reconcile(event, receipts) {
   return access('readwrite', s => s.getAll(), (all, s) => {
     for (const item of all) {
       const row = item.entry
-      if (row.submitted) continue
+      if (row.submitted && (row.event !== event || row.review !== 'pending')) continue
       const receipt = receipts.find(r => r.id === requestId(row))
       if (!receipt) continue
-      Object.assign(row, {event, submitted:receipt.submitted, slot:receipt.slot})
-      row.revision++
+      if (!row.submitted) {
+        Object.assign(row, {event, submitted:receipt.submitted, slot:receipt.slot})
+        row.revision++
+      } else if (!receipt.review || receipt.review === row.review) continue
+      if (receipt.review) row.review = receipt.review
       s.put(item)
     }
     return all.map(item => item.entry)
