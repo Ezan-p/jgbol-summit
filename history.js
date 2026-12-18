@@ -32,9 +32,9 @@ async function load(){
     const config=await configuration()
     const rows=await readPublic(config,'history')
     // playback
-    if(config.cloud&&rows.length){
+    if(config.cloud&&rows.some(row=>row.replay_count===undefined)){
       const index=await recordings()
-      for(const row of rows)if(index?.[row.event]?.count)row.replay_count=index[row.event].count
+      for(const row of rows)if(row.replay_count===undefined&&index?.[row.event]?.count)row.replay_count=index[row.event].count
     }
     // /playback
     const content=JSON.stringify(rows)

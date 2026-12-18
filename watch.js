@@ -117,7 +117,7 @@ export function replayLibrary({getData,esc,render}){
     if(!games?.length||!games[0])return notice('本局回放尚未公开或已撤下。')
     notice('正在打开播放器…')
     try{
-      const {openStaticReplay}=await import('./static-replay.js')
+      const {openStaticReplay}=await import('./static-replay.js?v=cloud1')
       notice()
       if(event===getData()?.event)openStaticReplay(event,games)
     }catch{

@@ -174,7 +174,7 @@ async function snapshot(){
   const value=await readPublic(config,'events/'+id,true)
   if(value&&value.event!==id)throw Error()
   // playback
-  if(config.cloud&&value)attachRecordings(value,await recordings())
+  if(config.cloud&&value&&value.replay_count===undefined)attachRecordings(value,await recordings())
   // /playback
   return value
 }
