@@ -43,10 +43,14 @@ export async function enroll(options) {
   const cancel = () => { if (!modal.open || !waiting.isConnected) controller.abort() }
   modal.addEventListener('close',cancel)
   let config
+  const retrying = () => {
+    if (current()) waiting.textContent = '网络不稳定，正在自动重试…'
+  }
   try {
-    const site = await configuration(controller.signal)
+    const site = await configuration(controller.signal, retrying)
     if (!current()) return
-    config = site.cloud ? await signupStatus(site,controller.signal) : site.origin ? site : null
+    waiting.textContent = '正在读取报名状态…'
+    config = site.cloud ? await signupStatus(site,controller.signal,retrying) : site.origin ? site : null
   } catch (err) {
     if (!current()) return
     waiting.textContent = err.message + (rows.length ? `已保留所选的 ${rows.length} 套阵容。` : '草稿仍保存在本机。')

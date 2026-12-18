@@ -5,13 +5,16 @@ const configFile = '报名配置（data/signup.json）'
 const statusApi = '报名状态接口（/api/summit/status）'
 const offline = '当前处于离线状态，请联网后重试。'
 
-async function json(url, missing = false, label = '公开赛果', signal) {
+// Only idempotent GETs use this retry budget. Never replay a submission.
+class TransientReadError extends Error {}
+
+async function readOnce(url, missing, label, signal, timeout) {
   if (navigator.onLine === false) throw Error(offline)
   const controller = new AbortController()
   const cancel = () => controller.abort()
   if (signal?.aborted) cancel()
   signal?.addEventListener('abort', cancel, {once:true})
-  const timer = setTimeout(cancel, 10000)
+  const timer = setTimeout(cancel, timeout)
   let response, body
   try {
     response = await fetch(url, {
@@ -22,20 +25,36 @@ async function json(url, missing = false, label = '公开赛果', signal) {
   } catch (err) {
     if (signal?.aborted) throw err
     if (navigator.onLine === false) throw Error(offline)
-    if (controller.signal.aborted) throw Error(label + '请求超时，请稍后重试。')
-    throw Error('无法连接' + label + '，请检查网络后重试。')
+    if (controller.signal.aborted) throw new TransientReadError(label + '请求超时，请稍后重试。')
+    throw new TransientReadError('无法连接' + label + '，请检查网络后重试。')
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', cancel)
   }
   if (missing && response.status === 404) return null
-  if (!response.ok) throw Error(label + '请求失败（HTTP ' + response.status + '），请稍后重试。')
+  if (!response.ok) {
+    const message = label + '请求失败（HTTP ' + response.status + '），请稍后重试。'
+    if ([408, 502, 503, 504].includes(response.status)) throw new TransientReadError(message)
+    throw Error(message)
+  }
   try { return JSON.parse(body) }
   catch { throw Error(label + '返回的 JSON 格式异常，请联系主办方。') }
 }
 
-export async function configuration(signal) {
-  const config = await json('./data/signup.json', false, configFile, signal)
+async function json(url, missing = false, label = '公开赛果', signal, onRetry) {
+  try {
+    return await readOnce(url, missing, label, signal, 5000)
+  } catch (err) {
+    if (!(err instanceof TransientReadError) || signal?.aborted || navigator.onLine === false) throw err
+    onRetry?.()
+    await new Promise(resolve => setTimeout(resolve, 250 + Math.random() * 250))
+    if (signal?.aborted) throw err
+    return readOnce(url, missing, label, signal, 12000)
+  }
+}
+
+export async function configuration(signal, onRetry) {
+  const config = await json('./data/signup.json', false, configFile, signal, onRetry)
   if (typeof config?.endpoint !== 'string' || typeof config.event !== 'string' ||
       (config.event && (!config.endpoint || !eventKey.test(config.event))))
     throw Error(configFile + '格式异常，请联系主办方。')
@@ -51,9 +70,9 @@ export async function configuration(signal) {
   return {origin:base.origin, event, cloud:event === ''}
 }
 
-export async function signupStatus(config, signal) {
+export async function signupStatus(config, signal, onRetry) {
   if (!config.origin) return null
-  const state = await json(config.origin + '/api/summit/status', false, statusApi, signal)
+  const state = await json(config.origin + '/api/summit/status', false, statusApi, signal, onRetry)
   if (typeof state?.event !== 'string' || typeof state.open !== 'boolean' ||
       ('name' in state && typeof state.name !== 'string') ||
       ('limit' in state && (!Number.isInteger(state.limit) || state.limit < 1)) ||
@@ -66,6 +85,23 @@ export async function signupStatus(config, signal) {
 
 export function readPublic(config, path, missing = false) {
   return json((config.cloud ? config.origin : '.') + '/data/' + path + '.json', missing)
+}
+
+export async function readSchedule(config, eventId) {
+  let id = eventId
+  if (id === null) {
+    // Older Workers ignore the query and return the same summary as static sites.
+    const current = config.cloud ? await json(config.origin + '/data/current.json?full=1')
+                                 : await readPublic(config, 'current')
+    if (current?.waiting) return {waiting:true}
+    id = current?.event
+    if (!/^[a-f0-9]{16}$/.test(id)) throw Error('无效的当届赛程')
+    if (Array.isArray(current.matches)) return current
+  }
+  if (!/^[a-f0-9]{16}$/.test(id)) return null
+  const value = await readPublic(config, 'events/' + id, true)
+  if (value && value.event !== id) throw Error('赛事编号不匹配')
+  return value
 }
 
 // Only poll while visible. Avoid a burst when focus, connectivity and the timer

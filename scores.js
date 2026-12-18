@@ -154,7 +154,7 @@ document.querySelector('main').onclick=e=>{
 
 
 // The shared spectator renderer is prepended by build_scores().
-import {configuration, readPublic, watch} from './cloud.js'
+import {configuration, readSchedule, watch} from './cloud.js'
 // playback
 import {replayLibrary,recordings,attachRecordings} from './watch.js'
 
@@ -165,48 +165,78 @@ const eventId=new URLSearchParams(location.search).get('event')
 const stamp=$('#status')
 const refreshButton=$('#refresh')
 
-async function snapshot(){
-  const config=await configuration()
-  const current=eventId===null?await readPublic(config,'current'):null
-  if(current?.waiting)return {waiting:true}
-  const id=eventId??current?.event
-  if(!/^[a-f0-9]{16}$/.test(id))return null
-  const value=await readPublic(config,'events/'+id,true)
-  if(value&&value.event!==id)throw Error()
-  // playback
-  if(config.cloud&&value&&value.replay_count===undefined)attachRecordings(value,await recordings())
-  // /playback
-  return value
+// Keep one recent public snapshot per project and tab. Never restore a
+// different event, a withdrawn result or a cached link to a battle report.
+const cacheKey='summit:score:'+new URL('.',location.href).href
+function restore(config){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(cacheKey))
+    if(!saved||saved.origin!==config.origin||saved.eventId!==eventId)return
+    const age=Date.now()-saved.time
+    if(!(age>=0&&age<300000)){
+      sessionStorage.removeItem(cacheKey)
+      return
+    }
+    show(saved.result)
+    stamp.textContent='上次赛果 · 正在更新…'
+  }catch{
+    data=previous=undefined
+    render()
+  }
+}
+
+function remember(config,result){
+  try{
+    if(!result?.event){
+      sessionStorage.removeItem(cacheKey)
+      return
+    }
+    const summary={...result,replay_count:0,matches:result.matches.map(({replays,...match})=>match)}
+    sessionStorage.setItem(cacheKey,JSON.stringify({origin:config.origin,eventId,time:Date.now(),result:summary}))
+  }catch{} // Storage can be unavailable or full.
+}
+
+function show(result){
+  const old=data?.event
+  data=result??{waiting:true}
+  replayView?.update(data.event!==old)
+  if(data.event!==old&&!data.waiting){
+    filter.replaceChildren(new Option('全部小组',''),...data.groups.map(g=>new Option(g.name+' 组',g.name)))
+    pins=[]
+    try{
+      const saved=JSON.parse(localStorage.getItem('scores:'+data.event))
+      if(Array.isArray(saved))pins=saved.filter(k=>typeof k==='string'&&known(k)).slice(0,2)
+    }catch{}
+    selected=pins[0]||''
+  }
+  const content=JSON.stringify(data)
+  if(content!==previous)render()
+  previous=content
+  document.title=(data.waiting?'赛事中心':data.name)+' · 巅峰论道赛'
+  if(!result){
+    stamp.textContent='未找到这届公开赛程，请从历届赛事重新选择。'
+  }else if(data.waiting){
+    stamp.textContent='等待分组公布，先了解比赛规则或准备阵容。'
+  }else{
+    const time=new Date(data.updated*1000).toLocaleString('zh-CN',{hour12:false})
+    stamp.textContent='赛果更新于 '+time+' · '+data.count+' 支队伍'
+  }
 }
 
 async function refresh(){
   try{
-    const result=await snapshot()
-    const old=data?.event
-    data=result??{waiting:true}
-    replayView?.update(data.event!==old)
-    if(data.event!==old&&!data.waiting){
-      filter.replaceChildren(new Option('全部小组',''),...data.groups.map(g=>new Option(g.name+' 组',g.name)))
-      pins=[]
-      try{
-        const saved=JSON.parse(localStorage.getItem('scores:'+data.event))
-        if(Array.isArray(saved))pins=saved.filter(k=>typeof k==='string'&&known(k)).slice(0,2)
-      }catch{}
-      selected=pins[0]||''
+    const config=await configuration()
+    if(config.cloud&&!data)restore(config)
+    const result=await readSchedule(config,eventId)
+    show(result)
+    if(config.cloud)remember(config,result)
+    // playback
+    if(config.cloud&&result?.event&&result.replay_count===undefined&&document.body.hasAttribute('data-recordings')){
+      attachRecordings(result,await recordings())
+      if(result.replay_count)show(result)
     }
-    const content=JSON.stringify(data)
-    if(content!==previous)render()
     replayView?.openLink()
-    previous=content
-    document.title=(data.waiting?'赛事中心':data.name)+' · 巅峰论道赛'
-    if(!result){
-      stamp.textContent='未找到这届公开赛程，请从历届赛事重新选择。'
-    }else if(data.waiting){
-      stamp.textContent='等待分组公布，先了解比赛规则或准备阵容。'
-    }else{
-      const time=new Date(data.updated*1000).toLocaleString('zh-CN',{hour12:false})
-      stamp.textContent='赛果更新于 '+time+' · '+data.count+' 支队伍'
-    }
+    // /playback
   }catch{
     stamp.textContent=data?.event?'刷新失败，保留上次赛果。':'赛程暂时无法加载，请稍后刷新。'
   }

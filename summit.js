@@ -16,17 +16,26 @@ function schedule(info) {
     : `${info.name} · ${info.stage}　${info.done}/${info.total} 场`
 }
 
-watch(async () => {
+async function showSignup(config) {
   try {
-    const config = await configuration()
-    const [scores, signup] = await Promise.allSettled([readPublic(config, 'current'), signupStatus(config)])
-    schedule(scores.value)
-    if (signup.status === 'rejected') throw Error()
-    const state = signup.value
+    const state = await signupStatus(config)
     const name = state?.cloud ? state.name + ' · ' : ''
     text('signup').textContent = !state ? '暂未开放报名'
       : name + (state.open ? '报名中 · 进入工坊提交阵容' : '报名已截止')
   } catch {
     text('signup').textContent = '报名服务暂不可用'
   }
+}
+
+watch(async () => {
+  let config
+  try {
+    config = await configuration()
+  } catch {
+    schedule(null)
+    text('signup').textContent = '报名服务暂不可用'
+    return
+  }
+  // Paint independently but keep the poll locked until both reads finish.
+  await Promise.all([readPublic(config, 'current').then(schedule, () => schedule(null)), showSignup(config)])
 })
