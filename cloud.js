@@ -34,23 +34,44 @@ async function readOnce(url, missing, label, signal, timeout) {
   if (missing && response.status === 404) return null
   if (!response.ok) {
     const message = label + '请求失败（HTTP ' + response.status + '），请稍后重试。'
-    if ([408, 502, 503, 504].includes(response.status)) throw new TransientReadError(message)
+    if ([408, 502, 503, 504, 520, 521, 522, 523, 524].includes(response.status)) throw new TransientReadError(message)
     throw Error(message)
   }
   try { return JSON.parse(body) }
   catch { throw Error(label + '返回的 JSON 格式异常，请联系主办方。') }
 }
 
-async function json(url, missing = false, label = '公开赛果', signal, onRetry) {
+// Remember only the working transport for this page. The canonical origin
+// remains the key for existing drafts, identities and score snapshots.
+const routes = new Map()
+async function json(path, missing = false, label = '公开赛果', signal, onRetry, config) {
+  const first = config?.route || config?.origin || ''
   try {
-    return await readOnce(url, missing, label, signal, 5000)
+    return await readOnce(first + path, missing, label, signal, 5000)
   } catch (err) {
     if (!(err instanceof TransientReadError) || signal?.aborted || navigator.onLine === false) throw err
     onRetry?.()
     await new Promise(resolve => setTimeout(resolve, 250 + Math.random() * 250))
     if (signal?.aborted) throw err
-    return readOnce(url, missing, label, signal, 12000)
+    const next = config?.gateway ? (first === config.gateway ? config.origin : config.gateway) : first
+    const result = await readOnce(next + path, missing, label, signal, 12000)
+    if (config?.gateway) {
+      config.route = next
+      routes.set(config.origin, next)
+    }
+    return result
   }
+}
+
+function validatedOrigin(endpoint) {
+  let base
+  try { base = new URL(endpoint) }
+  catch { throw Error(configFile + '中的报名地址无效，请联系主办方。') }
+  const local = ['localhost','127.0.0.1','[::1]'].includes(base.hostname)
+  if (!(base.protocol === 'https:' || (local && base.protocol === 'http:')) || base.username || base.password ||
+      base.pathname !== '/' || base.search || base.hash)
+    throw Error(configFile + '中的报名地址无效，请联系主办方。')
+  return base.origin
 }
 
 export async function configuration(signal, onRetry) {
@@ -60,19 +81,15 @@ export async function configuration(signal, onRetry) {
     throw Error(configFile + '格式异常，请联系主办方。')
   const {event, endpoint} = config
   if (!endpoint) return {origin:'', event:'', cloud:false}
-  let base
-  try { base = new URL(endpoint) }
-  catch { throw Error(configFile + '中的报名地址无效，请联系主办方。') }
-  const local = ['localhost','127.0.0.1','[::1]'].includes(base.hostname)
-  if (!(base.protocol === 'https:' || (local && base.protocol === 'http:')) || base.username || base.password ||
-      base.pathname !== '/' || base.search || base.hash)
-    throw Error(configFile + '中的报名地址无效，请联系主办方。')
-  return {origin:base.origin, event, cloud:event === ''}
+  const origin = validatedOrigin(endpoint)
+  const gateway = !event && config.gateway ? validatedOrigin(config.gateway) : ''
+  const route = gateway && routes.get(origin) !== origin ? gateway : origin
+  return {origin, gateway, route, event, cloud:event === ''}
 }
 
 export async function signupStatus(config, signal, onRetry) {
   if (!config.origin) return null
-  const state = await json(config.origin + '/api/summit/status', false, statusApi, signal, onRetry)
+  const state = await json('/api/summit/status', false, statusApi, signal, onRetry, config)
   if (typeof state?.event !== 'string' || typeof state.open !== 'boolean' ||
       ('name' in state && typeof state.name !== 'string') ||
       ('limit' in state && (!Number.isInteger(state.limit) || state.limit < 1)) ||
@@ -84,14 +101,15 @@ export async function signupStatus(config, signal, onRetry) {
 }
 
 export function readPublic(config, path, missing = false) {
-  return json((config.cloud ? config.origin : '.') + '/data/' + path + '.json', missing)
+  const file = '/data/' + path + '.json'
+  return config.cloud ? json(file, missing, '公开赛果', null, null, config) : json('.' + file, missing)
 }
 
 export async function readSchedule(config, eventId) {
   let id = eventId
   if (id === null) {
     // Older Workers ignore the query and return the same summary as static sites.
-    const current = config.cloud ? await json(config.origin + '/data/current.json?full=1')
+    const current = config.cloud ? await json('/data/current.json?full=1', false, '公开赛果', null, null, config)
                                  : await readPublic(config, 'current')
     if (current?.waiting) return {waiting:true}
     id = current?.event

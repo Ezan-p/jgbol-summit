@@ -48,7 +48,7 @@ async function upgrade() {
     const channel = new MessageChannel()
     channel.port1.onmessage = ({data}) => {
       if (current === workers.controller && data?.ready && data.scope === scope &&
-          data.version === 'd41bded47ca44bc9cf') enter()
+          data.version === '7769f23da1e847d587') enter()
     }
     current.postMessage('summit:check-upgrade', [channel.port2])
   }

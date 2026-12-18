@@ -29,7 +29,7 @@ async function recording(eventId,game,signal){
   if(game.digest===undefined)return read(path,signal,'no-cache')
   const config=await configuration(signal)
   if(!config.cloud || !/^[a-f0-9]{64}$/.test(game.digest))throw Error('回放来源异常，请刷新赛程。')
-  const response=await fetch(config.origin+'/'+path,{
+  const response=await fetch((config.route||config.origin)+'/'+path,{
     signal, cache:'no-store', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer'
   })
   if(response.status===404)throw Error('本局回放已撤下，请刷新赛程。')

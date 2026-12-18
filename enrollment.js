@@ -9,7 +9,7 @@ async function request(config, action, data) {
   const timer = setTimeout(() => controller.abort(), 30000)
   let response, output
   try {
-    response = await fetch(config.origin+'/api/summit/'+action, {
+    response = await fetch((config.route || config.origin)+'/api/summit/'+action, {
       method:'POST', mode:'cors', credentials:'omit', cache:'no-store',
       redirect:'error', referrerPolicy:'no-referrer', signal:controller.signal,
       headers:{'Content-Type':'application/json'},
@@ -73,7 +73,7 @@ export async function enroll(options) {
   const notice = config.cloud ? '提交后原稿只读，复核通过后报名才生效。' : '提交成功后无法修改或撤回。'
   dialog(title, `<div class="online-signup">
     ${config.cloud ? `<strong>${esc(config.name)} · ${config.open?'报名中':'报名已截止，可查询回执'}</strong>` : ''}
-    <small>赛事　${esc(config.event)} · ${esc(config.origin)}</small>
+    <small>赛事　${esc(config.event)} · ${esc(config.route || config.origin)}</small>
     ${rows.map(record).join('')}
     ${config.cloud ? `<p class="hint">每人每届限报两套。请使用同一浏览器提交和查询，勿清除站点数据。</p>
     <button id="refresh-receipts" type="button">刷新名额和回执</button>` : `<form autocomplete="off">
