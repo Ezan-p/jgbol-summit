@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11151e">
+<title>阵容工坊 · 巅峰论道赛</title>
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./panel.css">
+<link rel="stylesheet" href="./bonuses.css">
+<link rel="stylesheet" href="./contest.css">
+<link rel="modulepreload" href="./panel.js">
+<link rel="modulepreload" href="./edits.js">
+<link rel="modulepreload" href="./bonuses.js">
+<link rel="modulepreload" href="./contest.js">
+<script type="module" src="./app.js"></script>
+<link rel="stylesheet" href="./workshop.css">
+<script defer src="offline.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="index.html" aria-label="返回赛事首页"><img src="./mark.svg" alt=""><h1>巅峰论道赛 · 阵容工坊</h1></a>
+  <nav id="tools" aria-label="我的阵容"></nav>
+</div></header>
+<div id="welcome" class="card" hidden>
+  <section class="scape" aria-label="金箍棒ol巅峰论道赛">
+    <div class="summit" role="img" aria-label="八位神仙云巅论道，齐天大圣与接引道人分立棋盘左右"></div>
+    <p>每个参赛码最多提交 <em>2 套</em> 阵容</p>
+  </section>
+  <section id="register"></section>
+</div>
+<main class="wrap" hidden>
+  <section id="workspace">
+    <div id="rule-update" role="status" hidden></div>
+    <div class="preview-head"><h2>阵容预览</h2><span id="sync" role="status"></span><div id="history"></div></div>
+    <div id="stage"><div id="game"></div></div>
+    <div id="roster" class="card"></div>
+    <div id="bonuses" class="card"></div>
+  </section>
+  <aside class="card"><div id="tabs"></div><div id="editor"></div></aside>
+</main>
+<div id="loading">正在读取配表与本机草稿…</div>
+<dialog id="modal" aria-label="阵容操作"></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

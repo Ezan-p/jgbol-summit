@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>巅峰论道赛 · 金箍棒 OL</title>
+<meta name="description" content="在金箍棒 OL 巅峰论道赛阵容工坊搭配神仙、预览战力，凭参赛码提交阵容，查看小组积分、晋级图与历届排名。">
+<meta name="theme-color" content="#0e1621">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="summit.css">
+<script type="module" src="summit.js"></script>
+<script defer src="offline.js"></script>
+</head>
+<body>
+<header>
+  <a href="index.html" class="brand"><img src="mark.svg" alt="">金箍棒 <i>OL</i></a>
+  <nav aria-label="赛事导航">
+    <a href="scores.html#rules">赛事规则</a>
+    <a href="scores.html#mine">我的赛程</a>
+    <a href="history.html">历届赛事</a>
+  </nav>
+</header>
+<main>
+  <div class="poster">
+    <picture>
+      <source media="(max-aspect-ratio:2/3)" srcset="summit-tall.jpg">
+      <source media="(max-aspect-ratio:5/4)" srcset="summit-square.jpg">
+      <img fetchpriority="high" src="summit-wide.jpg" alt="金箍棒 OL 巅峰论道赛，八位神仙在云海之巅围棋论道">
+    </picture>
+    <h1>金箍棒 OL 巅峰论道赛</h1>
+    <div class="controls">
+      <a id="workshop" class="action gold" href="editor.html">
+        <svg viewBox="0 0 24 24"><path d="m12 2 5 5-5 5-5-5Zm-6 9 5 5-5 5-5-5Zm12 0 5 5-5 5-5-5Z"/></svg>阵容工坊
+      </a>
+      <a id="schedule" class="action" href="scores.html">
+        <svg viewBox="0 0 24 24"><path d="M6 3h12v4c0 6-2 9-6 9s-6-3-6-9V3Zm0 2H2c0 5 2 7 5 7m11-7h4c0 5-2 7-5 7m-5 4v5m-5 0h10"/></svg><span>赛事中心</span>
+      </a>
+    </div>
+  </div>
+  <section aria-label="当前赛事" class="summary">
+    <p><span id="event">阵容自由搭配</span><i></i><span id="signup">每个参赛码限报两套</span></p>
+    <button id="help" aria-haspopup="dialog">参赛指南 <span>›</span></button>
+  </section>
+</main>
+<dialog aria-labelledby="how">
+  <form method="dialog"><button aria-label="关闭">×</button></form>
+  <h2 id="how">参赛指南</h2>
+  <h3>一　搭配阵容</h3>
+  <p>进入阵容工坊，填写昵称和阵容流派。选择神仙、设置装备和助阵后，就能查看战力。草稿会自动保存在当前浏览器。</p>
+  <h3>二　离线编辑</h3>
+  <p>首次进入工坊时请联网，看到「离线编辑已就绪」后即可离线搭配。在同一设备和浏览器中打开「我的阵容」可继续编辑。清除站点数据会删除草稿。</p>
+  <h3>三　提交参赛</h3>
+  <p>报名期内，在「我的阵容」选择一到两套阵容，输入主办方发放的参赛码。确认提交后以报名回执为准。已参赛阵容无法撤回，可复制为新草稿。</p>
+  <h3>四　关注赛程</h3>
+  <p>分组公布后，按昵称和签位找到自己的队伍，点击「关注此队」。比赛期间可在「我的赛程」查看对阵和排名。</p>
+  <a href="scores.html#rules">查看完整赛事规则 →</a>
+</dialog>
+</body>
+</html>

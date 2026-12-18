@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0e1722">
+  <title>赛事中心 · 巅峰论道赛</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="scores.css">
+  <script defer src="scores.js"></script>
+<script defer src="offline.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="mark.svg" width="33" height="33" alt="">巅峰论道赛</a>
+    <div><a href="index.html">赛事首页</a><a href="editor.html">我的阵容</a><a href="history.html">历届赛事</a></div>
+  </header>
+  <main>
+    <section id="hero"></section>
+    <div class="stamp"><small id="status" role="status">正在读取赛程…</small><button id="refresh">刷新赛程</button></div>
+    <nav aria-label="赛事视图">
+      <button data-tab="mine">我的赛程</button>
+      <button data-tab="group">小组积分</button>
+      <button data-tab="knockout">晋级图</button>
+      <button data-tab="ranking">排名</button>
+      <button data-tab="rules">规则</button>
+    </nav>
+    <div id="filter" hidden><label>筛选小组 <select aria-label="筛选小组"></select></label>胜 3 分 · 平 1 分 · 负 0 分</div>
+    <div id="content"></div>
+    <article id="rulebook">
+      <h2>赛事规则</h2>
+      <h3>报名与锁阵</h3>
+      <p>每个参赛码最多提交两套阵容，可分两次报名。草稿保存在当前浏览器中，请在报名期内<a href="editor.html">进入阵容工坊</a>在线提交。提交后无法修改或撤回，正式赛程以主办方锁定的名单为准。</p>
+      <details>
+        <summary>查看阵容上限与提交条件</summary>
+        <ul>
+          <li>填写昵称和阵容流派，至少安排一名神仙出战。首发和替补最多各四位，阵位随主角等级开放。</li>
+          <li>每位神仙最多飞升 200 次。武器、防具、法宝共用灵石限额，11、12、13、14 级灵石每级限一颗。</li>
+          <li>助阵神仙固定为 200 级，只有五星可指定助阵对象。每名出战神仙可同时接受一份正卦和一份逆卦助阵。</li>
+          <li>洞府四项修炼合计最多 80 级，单项最高 40 级。六合阵六个位置各从 1 级起，共可追加 4 点。</li>
+          <li>提交前请检查培养点数、阎罗修炼和宠物成长值。报名服务会重新计算战力，收到成功回执才算报名完成。</li>
+        </ul>
+      </details>
+      <h3>小组赛 · 单局制</h3>
+      <p>组内单循环，每两队交手一次。胜得 3 分，平得 1 分，负得 0 分。小组前两名晋级淘汰赛。</p>
+      <p>积分相同时，依次比较同分队交手积分、全部小组赛剩余生命比例净值之和、获胜平均回合数（越少越优）。仍有同分且其中有零胜队时，跳过回合比较。最后仍同分则抽签。</p>
+      <h3>淘汰赛 · 三局两胜</h3>
+      <p>相邻小组交叉对阵，轮空队直接晋级。仅有一个小组时，前两名直接争冠。每场从零比零开始，首局抽签决定先手，第二局交换，决胜局战力高者后手，同战力则抽签。</p>
+      <p>平局按原攻守重赛。连续三平后，按第三局剩余生命比例、存活数、抽签依次裁定。</p>
+      <h3>最终排名</h3>
+      <p>总决赛决定冠亚军，季军赛决定第三、四名。其余同轮出局者并列。单组比赛不设季军赛，未晋级者并列第三。</p>
+    </article>
+    <footer>巅峰论道赛　·　<a href="history.html">查阅历届赛果</a></footer>
+  </main>
+</body>
+</html>

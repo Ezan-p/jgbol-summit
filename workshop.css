@@ -1,0 +1,58 @@
+a.brand { text-decoration:none }
+#tools { flex-wrap:wrap }
+#loading { padding:18vh 5%; display:grid; place-items:center; gap:18px }
+#signup .hint { margin:14px 0 0; line-height:1.7 }
+#signup [role="alert"] { margin-top:12px; color:#f2bc8c; overflow-wrap:anywhere }
+.calculating {
+  position:fixed; left:50%; top:16px; transform:translateX(-50%); max-width:90vw; width:max-content;
+  display:flex; align-items:center; gap:10px; z-index:50; padding:12px 18px; color:#f3ce96;
+  border-radius:8px; border:1px solid #946933; background:#27211c; box-shadow:0 8px 22px #0005;
+}
+.calculating::before {
+  content:""; width:14px; height:14px; border:2px solid #f8ce8877; border-top-color:#f8ce88;
+  border-radius:50%; animation:spin 1.2s linear infinite;
+}
+@keyframes spin { to {transform:rotate(360deg)} }
+@media(prefers-reduced-motion:reduce) { .calculating::before { animation:none } }
+.draft-actions { display:flex; gap:6px }
+.draft-actions [value="remove"] { color:#e6ada8 }
+.entry-count { justify-content:flex-start; gap:10px }
+.entry-count button:last-child { margin-left:auto }
+.online-signup { overflow-wrap:anywhere }
+.online-signup form { margin-top:15px }
+.online-signup .record { border-bottom:1px solid #374355 }
+.online-signup .receipts {line-height:1.9; margin-bottom:16px; color:var(--gold)}
+.online-signup button { margin-right:10px }
+.entry-actions #check-entries { margin-left:auto }
+@media(max-width:1150px) {
+  header .wrap { height:auto; min-height:70px; gap:12px; padding:14px 0 }
+  header .brand { flex:none }
+  #tools button { padding:7px 8px; font-size:13px }
+  #tools { gap:6px }
+}
+@media(max-width:949px) {
+  header .wrap { flex-direction:column; align-items:flex-start }
+  #tools { width:100%; justify-content:flex-start }
+  #tools a { position:absolute; top:10px; right:2% }
+  #tools button { flex:1 }
+}
+@media(max-width:680px) {
+  #tools button { padding:8px 5px; font-size:12px }
+  #tools:has([data-act="contest:new"]) button svg {display:none}
+  #tools a {font-size:12px}
+  .draft-actions { flex-direction:column; gap:4px }
+  .draft-actions button { padding:4px 8px; font-size:12px }
+  .entry-count { gap:6px; flex-wrap:wrap }
+  .entry-count button { font-size:12px; padding:6px 8px }
+  .online-signup form input { font-size:16px }
+  .online-signup button { margin-right:3px; font-size:13px }
+  .record .score { flex-wrap:wrap }
+}
+@media(max-width:385px) {
+  #tools {gap:3px}
+  #tools button {padding-inline:3px;gap:2px}
+  .entry-count button svg {display:none}
+  .entry-count button {font-size:11px}
+}
+.cache-status{display:block;background:none;border:none;color:#acc5cf;font-size:12px;padding:4px 2vw;margin:2px auto;text-align:center;min-height:23px}
+.cache-status:hover{color:#ffda94;background:none}

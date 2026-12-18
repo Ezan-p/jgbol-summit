@@ -1,0 +1,127 @@
+:root{--gold:#f0c98c;--accent:#efc582;--muted:#aeb7c6;--bg:#10141d;--panel:#1a202c;--line:#323a48}
+body{min-height:100vh;background:radial-gradient(ellipse at 17% 5%,#202e42,transparent 60%),var(--bg)}
+header{background:#11151ee8;border-color:#333843}
+header .wrap{height:70px}
+.brand img{width:32px}
+.brand h1{color:#f6e2c5;letter-spacing:1px}
+nav small{display:flex;align-items:center;gap:9px;padding-right:18px;margin-right:6px;border-right:1px solid #394150}
+nav b{font-size:14px;font-variant-numeric:tabular-nums;color:var(--gold)}
+nav small b{font-size:17px}
+nav button b{font-size:12px;border-radius:4px;background:#303745;padding:0 5px}
+button.primary{background:linear-gradient(115deg,#f6d99f,#eab971);border-color:#f7d69c}
+button.primary:hover:not(:disabled){background:linear-gradient(115deg,#ffe7bb,#f2c481)}
+#welcome{width:min(94%,1020px);display:grid;grid-template-columns:1.05fr 1fr;margin:clamp(26px,7vh,85px) auto 30px;overflow:hidden;box-shadow:0 24px 70px #05071160;border-color:#444855}
+.scape{display:flex;flex-direction:column;background:#101926}
+.summit{width:100%;aspect-ratio:1;background:url(./summit-square.jpg) center top/contain no-repeat;mask-image:linear-gradient(#000 85%,transparent)}
+.scape p{display:flex;align-items:center;justify-content:center;flex:1;gap:.4em;margin-top:-14%;min-height:56px;position:relative;color:#fff1dc;letter-spacing:1px;font-size:16px;text-shadow:0 2px 6px #080e19}
+.scape p::before,.scape p::after{content:"";height:1px;width:12%;background:linear-gradient(90deg,transparent,#e3b172);margin:0 .45em}
+.scape p::after{transform:scaleX(-1)}
+#register{padding:32px clamp(22px,3.2vw,46px);background:linear-gradient(135deg,#232c3c,#171d28)}
+#register h2{font-size:22px;letter-spacing:1px;margin-bottom:22px}
+#register h2:before{content:"";width:4px;height:19px;background:var(--accent);border-radius:2px}
+#signup fieldset{border:none;padding:0;min-width:0;margin:16px 0 0}
+#signup legend{padding:0;font-size:13px;color:#aab1bf}
+#signup .grid{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+#signup input:not([type=radio]){height:42px;background-color:#121824}
+#signup .avatars{margin:7px 0 16px}
+#signup .avatars label{padding:4px;background:#131925}
+#signup .avatars label:has(:checked){background:#403427;border-color:#e9b76d;box-shadow:inset 0 0 12px #efb25424}
+#signup .avatars label:focus-within{outline:1px solid #ffe3b5}
+#signup .primary{height:46px;margin-top:24px;font-size:16px;letter-spacing:1px}
+#tabs{padding-inline:9px;gap:0}
+#tabs button{font-size:clamp(12px,.9vw,14px)}
+#tabs [data-act="tab:6"]{order:1}
+#tabs [data-act="tab:4"]{order:2}
+#tabs [data-act="tab:5"]{order:3}
+#editor input:disabled,#editor select:disabled{opacity:.8}
+#rule-update{padding:10px 14px;margin-bottom:12px;background:#352c23;border:1px solid #805e37;border-radius:9px;color:var(--gold);font-size:13px;line-height:1.7}
+#rule-update button{margin-left:8px}
+#editor .stone-limit{margin:0 0 10px}
+.stone-menu button:disabled{opacity:.6}
+.stone-menu button:disabled small{margin-left:auto;color:var(--gold)}
+#editor .avatar{max-width:100%}
+#game .first-slot{display:flex;flex-direction:column;gap:30px;color:#ffe0aa;background:radial-gradient(ellipse closest-side,#9b62222c,transparent)}
+#game .first-slot span{display:grid;place-items:center;width:150px;height:150px;border:3px double #d6a465;border-radius:50%;font:76px/1 serif;box-shadow:0 0 0 10px #2b1b16,0 0 0 11px #895a33,inset 0 0 30px #bc75333d}
+#game .first-slot strong{font:600 38px/1.3 "Songti SC",serif;letter-spacing:.08em}
+#first-hero .filters{flex-wrap:nowrap}
+#first-hero .filters input{min-width:0}
+#first-hero .filters select{width:104px}
+#first-hero .choices{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px}
+#first-hero .choices button{position:relative;flex-direction:column;gap:6px;align-items:center;justify-content:center;padding:9px 2px;font-size:12px}
+#first-hero .portrait{width:52px;height:52px}
+#first-hero .choices small{position:absolute;top:26px;background:#12161dcc;padding:1px 6px;border-radius:4px;color:white}
+#first-hero .choices p{grid-column:1/-1;text-align:center;color:var(--muted);margin:18px 0}
+@media(max-width:949px){#first-hero .choices{max-height:56vh;overflow:auto}}
+.entry-count{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.entries{max-height:51vh;overflow-y:auto;scrollbar-width:thin}
+.entries article{display:flex;align-items:center;gap:15px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.entries article:has(:checked){background:#382f24}
+.entries input{width:20px;height:20px;flex:none;accent-color:var(--accent);margin:0 8px}
+.entries input:enabled{cursor:pointer}
+.entered{color:var(--ok);font-size:12px;white-space:nowrap}
+.record{display:grid;align-items:center;grid-template-columns:48px minmax(0,1fr) auto;gap:6px 10px;flex:1;min-width:0;padding:9px 0}
+.record .avatar{height:50px;width:48px}
+.record strong,.record small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.record strong{font-size:16px}
+.record .score{grid-column:3;grid-row:1;text-align:right}
+.record .lineup-style,.record .faces{grid-column:2/4}
+.record .lineup-style{color:var(--gold);white-space:normal;overflow-wrap:anywhere}
+.record .faces{display:flex;gap:5px}
+.record .empty-team{padding:5px 10px;border:1px dashed #445062;border-radius:6px;white-space:normal}
+.faces>span{flex:1;max-width:34px;aspect-ratio:1}
+.entry-actions{margin-top:14px;gap:8px}
+.entry-actions span{font-size:13px;color:var(--muted)}
+.lock-note{color:var(--gold)}
+.blank{padding:24px;text-align:center;color:var(--muted)}
+@media(max-width:949px){
+  header .wrap{height:auto;flex-wrap:wrap;gap:12px;padding:14px 0}
+  #welcome{margin-top:30px}
+  #tools{gap:6px}
+  nav button{font-size:13px;padding:7px 9px}
+  nav small{padding-right:10px}
+  #tabs{padding-inline:3%}
+  #tabs button{font-size:14px}
+}
+@media(max-width:740px){
+  #welcome{width:min(96%,510px);margin-top:14px;display:block}
+  .summit{aspect-ratio:16/9;background-image:url(./summit-wide.jpg)}
+  .scape p{margin-top:-6%;min-height:38px;font-size:13px}
+  #register{padding:18px}
+  #register h2{font-size:18px;margin-bottom:12px}
+  #signup .primary{margin-top:17px}
+  #signup .avatar{width:47px;height:50px}
+  #signup input:not([type=radio]){height:39px;font-size:16px}
+  #signup fieldset{margin-top:11px}
+  #signup .avatars{margin-bottom:12px;gap:6px}
+  header .wrap{flex-direction:row;align-items:center}
+  #tools{width:auto}
+  #tools:has([data-act="contest:new"]){width:100%}
+  #tools small{position:absolute;right:3%;top:17px;font-size:12px;border:none;padding:0;margin:0}
+  #tools small b{font-size:14px}
+  nav button{flex:1;padding:7px 5px;font-size:12px}
+  #tabs{padding-inline:2%}
+  #tabs button{font-size:12px}
+  .preview-head{flex-wrap:wrap;height:auto}
+  #toast{width:max-content;max-width:92%;font-size:13px}
+  .entries article{gap:7px;padding:7px 0}
+  .entries input{margin:0 4px}
+  .record{grid-template-columns:34px minmax(0,1fr);gap:5px;padding:5px 0}
+  .record .avatar{width:34px;height:38px}
+  .record .faces,.record .score,.record .lineup-style{grid-column:1/3;grid-row:auto}
+  .record .score{display:flex;text-align:left;align-items:center;justify-content:space-between;font-size:12px}
+  .record small{font-size:10px}
+  .record .faces{gap:2px}
+  .entered{writing-mode:vertical-rl;letter-spacing:2px;padding:0 4px}
+}
+@media(max-width:470px){
+  #tools{width:100%}
+  #tools:not(:has([data-act="contest:new"])) button{padding-block:4px}
+  .brand img{width:26px;margin-right:6px}
+  .brand h1{font-size:16px}
+  #tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #tabs button{padding:10px 0;font-size:13px}
+  #tabs button.active:after{width:80%}
+}
+
+#tools a{color:var(--gold);text-underline-offset:4px;text-decoration:none;white-space:nowrap;padding:6px}
+#tools a:hover{text-decoration:underline}

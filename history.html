@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0e1722">
+  <title>历届赛事 · 巅峰论道赛</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="scores.css">
+  <script defer src="history.js"></script>
+<script defer src="offline.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="mark.svg" width="33" height="33" alt="">巅峰论道赛</a>
+    <div><a href="index.html">赛事首页</a><a href="editor.html">我的阵容</a><a href="scores.html">赛事中心</a></div>
+  </header>
+  <main>
+    <section id="hero">
+      <small>巅峰论道赛</small>
+      <h1>历届赛事</h1>
+      <p>从小组赛到总决赛，回看每一场对决的比分与晋级路线。</p>
+    </section>
+    <div class="stamp"><small id="status" role="status">正在读取历届赛程…</small><button id="refresh">刷新列表</button></div>
+    <div id="editions"></div>
+    <article id="empty" hidden>
+      <h2>等待首届赛程</h2>
+      <p>分组公布后，这里会收录各届赛程、积分和排名。</p>
+      <a href="scores.html#rules">查看比赛规则</a>
+      <a href="editor.html">准备参赛阵容</a>
+    </article>
+    <template id="edition">
+      <article>
+        <small class="phase"></small>
+        <h2></h2>
+        <p></p>
+        <div class="links">
+          <a class="open">查看赛程 →</a>
+          <a class="rank">排名</a>
+          <a class="tree-link">晋级图</a>
+        </div>
+      </article>
+    </template>
+    <footer>巅峰论道赛　·　<a href="scores.html">进入赛事中心</a></footer>
+  </main>
+</body>
+</html>

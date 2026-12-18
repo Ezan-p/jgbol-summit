@@ -1,0 +1,8 @@
+The browser calculator uses unmodified Pyodide 0.27.7 binaries.
+Pyodide contributors, Mozilla Public License 2.0
+Source and license: https://github.com/pyodide/pyodide/tree/0.27.7
+https://www.mozilla.org/MPL/2.0/
+
+Includes CPython 3.12 and the Python standard library.
+Copyright (c) Python Software Foundation. All Rights Reserved.
+License and acknowledgements: https://docs.python.org/3.12/license.html
