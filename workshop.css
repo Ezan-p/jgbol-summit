@@ -63,3 +63,62 @@ a.brand { text-decoration:none }
 }
 .cache-status{display:block;background:none;border:none;color:#acc5cf;font-size:12px;padding:4px 2vw;margin:2px auto;text-align:center;min-height:23px}
 .cache-status:hover{color:#ffda94;background:none}
+
+/* Keep the workshop usable while the same cache job continues in the background. */
+body:has(.offline-screen[open]) { overflow:hidden }
+.offline-screen {
+  --night:#0c1522;
+  position:fixed; inset:0; width:100%; height:100%; height:100dvh;
+  max-width:none; max-height:none; border:0; border-radius:0; padding:0;
+  margin:0; color:#fff0cf; background:var(--night); text-align:center;
+}
+.offline-screen[open] { display:flex; flex-direction:column; align-items:center }
+.offline-screen::backdrop { background:var(--night); backdrop-filter:none }
+.offline-screen::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:url(./summit-wide.jpg) center top / cover no-repeat;
+  mask-image:linear-gradient(black 45%,#000b 60%,transparent 93%);
+}
+@media(max-aspect-ratio:5/4) { .offline-screen::before { background-image:url(./summit-square.jpg) } }
+@media(max-aspect-ratio:2/3) { .offline-screen::before { background-image:url(./summit-tall.jpg) } }
+.offline-screen section {
+  position:relative; margin-top:auto; width:100%; padding:70px 6% max(5vh,env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,#0c1522db 34%,var(--night) 88%);
+}
+.offline-screen h2 {
+  justify-content:center; gap:14px; font:700 clamp(20px,2vw,28px)/1.5 "Songti SC",STSong,serif;
+  letter-spacing:.12em; text-shadow:0 2px 8px #000;
+}
+.offline-screen h2::before,.offline-screen h2::after {
+  content:""; width:min(10vw,70px); height:1px; background:linear-gradient(90deg,transparent,#ecc07b);
+}
+.offline-screen h2::after { transform:scaleX(-1) }
+.offline-track {
+  position:relative; width:min(100%,540px); height:10px; margin:20px auto 12px;
+  padding:2px; border:1px solid #b99560; border-radius:10px; background:#080f1b;
+}
+.offline-track i {
+  display:block; width:var(--done); height:100%; border-radius:8px; transition:width .2s;
+  background:linear-gradient(90deg,#ca813b,#ffc765,#fff4be); box-shadow:0 0 10px #ffaf4e99;
+}
+.offline-track[aria-valuenow] i::after {
+  content:""; float:right; width:9px; height:9px; transform:translate(50%,-2.5px) rotate(45deg);
+  background:#fff5ca; box-shadow:0 0 5px #ffc362,0 0 14px #ffac36;
+}
+.offline-track:not([aria-valuenow]) i {
+  width:100%; background:linear-gradient(90deg,transparent,#ffc76f,transparent) 0 0 / 50% 100% no-repeat;
+  animation:checking 1.4s ease-in-out infinite alternate;
+}
+@keyframes checking { to {background-position:100% 0} }
+@media(prefers-reduced-motion:reduce) { .offline-track i { animation:none!important; transition:none } }
+.offline-progress { color:#ffda93; font-size:16px; font-variant-numeric:tabular-nums }
+.offline-screen p { margin:10px auto 16px; color:#c6d2e1; line-height:1.7 }
+.offline-screen button { min-height:42px; padding-inline:22px; border-radius:5px }
+.offline-screen .enter { color:#f3d69d; border-color:#a48254; background:#192638 }
+.offline-screen .primary { margin-right:8px }
+@media(max-height:540px) {
+  .offline-screen section { padding-block:34px 12px }
+  .offline-track { margin-block:8px }
+  .offline-screen p { margin:6px auto }
+  .offline-screen button { min-height:36px; padding-block:5px }
+}

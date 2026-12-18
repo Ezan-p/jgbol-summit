@@ -43,5 +43,17 @@
 <div id="loading">正在读取配表与本机草稿…</div>
 <dialog id="modal" aria-label="阵容操作"></dialog>
 <div id="toast" role="status" hidden></div>
+<template id="offline-screen">
+  <dialog class="offline-screen" aria-labelledby="offline-title" aria-describedby="offline-tip">
+    <section>
+      <h2 id="offline-title" role="status">正在准备离线资源</h2>
+      <div class="offline-track" role="progressbar" aria-labelledby="offline-title"><i></i></div>
+      <div class="offline-progress">正在检查本机缓存…</div>
+      <p id="offline-tip">准备完成后可离线配阵，提交参赛仍需联网。</p>
+      <button type="button" class="primary" hidden>重新尝试</button>
+      <button type="button" class="enter">先进入工坊</button>
+    </section>
+  </dialog>
+</template>
 </body>
 </html>
