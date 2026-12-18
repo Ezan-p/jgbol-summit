@@ -44,22 +44,58 @@ async function readOnce(url, missing, label, signal, timeout) {
 // Remember only the working transport for this page. The canonical origin
 // remains the key for existing drafts, identities and score snapshots.
 const routes = new Map()
-async function json(path, missing = false, label = '公开赛果', signal, onRetry, config) {
-  const first = config?.route || config?.origin || ''
+// On a slow connection the first route may still be the only reachable one.
+// Keep it alive when trying the other host. No POST ever uses this function.
+async function routedRead(config, path, missing, label, signal, onRetry) {
+  const first = config.route
+  const other = first === config.gateway ? config.origin : config.gateway
+  const controller = new AbortController()
+  const cancel = () => controller.abort()
+  if (signal?.aborted) cancel()
+  signal?.addEventListener('abort', cancel, {once:true})
+  let timer
+  const fetchFrom = async (route, timeout) => {
+    const value = await readOnce(route + path, missing, label, controller.signal, timeout)
+    return {route, value}
+  }
   try {
-    return await readOnce(first + path, missing, label, signal, 5000)
+    const pending = fetchFrom(first, 20000)
+    const slow = new Promise(resolve => { timer = setTimeout(resolve, 3500) })
+    let result
+    try {
+      result = await Promise.race([pending, slow])
+    } catch (err) {
+      if (!(err instanceof TransientReadError) || signal?.aborted || navigator.onLine === false) throw err
+    }
+    if (!result) {
+      onRetry?.()
+      try {
+        result = await Promise.any([pending, fetchFrom(other, 16500)])
+      } catch (err) {
+        throw err.errors?.[0] || err
+      }
+    }
+    config.route = result.route
+    routes.set(config.origin, result.route)
+    return result.value
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', cancel)
+    cancel()
+  }
+}
+
+async function json(path, missing = false, label = '公开赛果', signal, onRetry, config) {
+  if (config?.gateway) return routedRead(config, path, missing, label, signal, onRetry)
+  const url = (config?.origin || '') + path
+  try {
+    return await readOnce(url, missing, label, signal, 5000)
   } catch (err) {
     if (!(err instanceof TransientReadError) || signal?.aborted || navigator.onLine === false) throw err
     onRetry?.()
     await new Promise(resolve => setTimeout(resolve, 250 + Math.random() * 250))
     if (signal?.aborted) throw err
-    const next = config?.gateway ? (first === config.gateway ? config.origin : config.gateway) : first
-    const result = await readOnce(next + path, missing, label, signal, 12000)
-    if (config?.gateway) {
-      config.route = next
-      routes.set(config.origin, next)
-    }
-    return result
+    return readOnce(url, missing, label, signal, 12000)
   }
 }
 
