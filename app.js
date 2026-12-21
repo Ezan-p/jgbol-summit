@@ -1,5 +1,5 @@
 import {panel, portrait, avatar, heroName, esc, findItem, equipOrder, iconFor, stoneIcon, slot, fates, bagua} from './panel.js'
-import {exchange, removeUnit, replaceHero, updateItem, stone, trimAwakening, holeLimit, skillOpen, setSkillOpen, washSupport, growthLimits, levelTargets, canTarget, setTarget} from './edits.js'
+import {exchange, removeUnit, replaceHero, updateItem, stone, trimAwakening, holeLimit, skillOpen, setSkillOpen, washSupport, growthLimits, levelTargets, stoneTargets, applyMax, canTarget, setTarget} from './edits.js'
 import {bonusEditor,overview,breakdown,changeBonus,applyBonus,setSummary,setCatalog,starLinks,soulPage} from './bonuses.js'
 
 const $ = s=>document.querySelector(s)
@@ -201,7 +201,8 @@ function maxButton(c,kind,pos=0) {
   const targets=levelTargets(m,current(),c,kind,pos)
   if(!targets.length)return ''
   const ready=targets.some(([target,values])=>Object.entries(values).some(([key,v])=>(target[key]??0)!==v))
-  const label={hero:'一键满级',gear:pos?'满级':'全部满级',slot:'卦位满级',spellSlot:'法术位满级',
+    || (contest&&kind==='gear'&&!pos&&stoneTargets(m,current(),c).length>0)
+  const label=pos?'满级':{hero:'一键满级',gear:'全部满级',skills:'法术满级',essences:'精魄满级',slot:'卦位满级',spellSlot:'法术位满级',
     innate:'自带满级',passives:'被动满级',stars:'命星满级'}[kind]
   return btn('max:'+kind+(pos?':'+pos:''),ready?label:'已满级',ready?'spark':'check','mini level-up',!ready)
 }
@@ -269,11 +270,16 @@ function itemGroups(c,groups) {
   return groups.map(kind=>{
     const extraSkills=kind==='skills'&&support&&supportPage===3
     const len={gear:3,skills:support?(extraSkills?2:1):3,essences:5,stars:6}[kind]
-    const extra=kind==='essences'?`<small>精魄评分 ${fmt(result.details[c.id].essencePower)}</small>`:
-      kind==='gear'?maxButton(c,kind):support&&!extraSkills?maxButton(c,kind==='skills'?'innate':kind):''
     const label=support&&kind==='skills'?'自带法术与觉醒':title[kind]
     const used=contest&&kind==='gear'?contest.usedStones(r,c.order):null
-    const limit=used&&!locked()?`<p class="hint stone-limit">每位神仙的三件装备共用限额。<em>${m.contest.limitedStones.join('、')} 级灵石每级限 1 颗</em>，其他等级不限。</p>`:''
+    let extra=extraSkills?'':maxButton(c,support&&kind==='skills'?'innate':kind)
+    if(kind==='essences')extra=`<small>精魄评分 ${fmt(result.details[c.id].essencePower)}</small>`+extra
+    if(used&&extra){
+      const ready=stoneTargets(m,r,c).length>0
+      const auto=btn('max:stones',ready?'自动镶嵌':'已镶满',ready?'spark':'check','mini level-up',!ready)
+      extra=`<div class="actions">${auto}${extra}</div>`
+    }
+    const limit=used&&!locked()?`<p class="hint stone-limit">全部满级会将五星装备升至六星、铸造至 4 级，并自动填满空孔。保留已有灵石，三件装备共用<em>${m.contest.limitedStones.join('、')} 级灵石每级 1 颗</em>的限额。</p>`:''
     return (extraSkills?'':heading(label,extra))+limit+(kind==='stars'?starLinks(m,r,c):'')+Array.from({length:len},(_,j)=>{
       const pos=j+(extraSkills?2:1),id=kind+':'+pos,i=findItem(r,c,kind,pos),entry=i&&m[kind][i.type_id]
       const fixed=kind==='skills'&&pos===1, opened=focusItem===id
@@ -285,7 +291,8 @@ function itemGroups(c,groups) {
       let tools=''
       if(extraSkills&&opened)tools+=`<div class="actions">${btn((closed?'unlock:':'lock:')+pos,closed?'开启槽位':'关闭槽位','','flat',!closed&&!!i)}</div>`
       if(opened && (!locked||i)){
-        const max=kind==='gear'&&i?maxButton(c,kind,pos):''
+        const max=i&&(kind==='gear'||contest&&!support)?maxButton(c,kind,pos):''
+        if(fixed&&max)tools+=`<div class="actions">${max}</div>`
         if(!fixed) tools+=`<div class="actions">${btn('pick:'+id,i?'更换':'选择'+title[kind],'change','mini',!!locked)}${i?btn('clear:'+id,'卸下','','flat'):''}${max}</div>`
         if(i) {
           const key='i.'+i.id+'.'
@@ -510,9 +517,7 @@ function act(action) {
     case 'breakdown':dialog(name(hero())+' · 属性明细',breakdown(m,result,hero()),true);break
     case 'sets':dialog(name(hero())+' · 装备套装',setCatalog(m,current(),hero(),result.details[hero().id]),true);break
     case 'max':
-      edit((r,c)=>{
-        for(const [target,values] of levelTargets(m,r,c,x,Number(y||0)))Object.assign(target,values)
-      })
+      edit((r,c)=>applyMax(m,r,c,x,Number(y||0)))
       break
     case 'apply':
       if(x==='set'){modal.close();showTab(2)}

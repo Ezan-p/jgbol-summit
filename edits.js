@@ -14,13 +14,18 @@ export function levelTargets(m,r,c,kind,pos=0) {
     return items.map(item=>{
       const gear=m.gear[item.type_id]
       const values={level:gear.cap,advance_level:gear.quality>=4?maxAdvance:0}
-      if(!m.contest){
-        values.level=Math.min(198,gear.cap)
-        if(gear.quality>=4)Object.assign(values,{star_count:0,cur_spirit_count:0})
-        if(gear.quality===5)Object.assign(values,{reborn_bit:1,cast_level:4,star_level:1})
-      }
+      if(!m.contest)values.level=Math.min(198,gear.cap)
+      if(!m.contest&&gear.quality>=4)Object.assign(values,{star_count:0,cur_spirit_count:0})
+      if(gear.quality===5)Object.assign(values,{reborn_bit:1,cast_level:4,star_level:1})
       return [item,values]
     })
+  }
+  if(m.contest&&!c.cheer_order){
+    const count={skills:3,essences:5,stars:6}[kind]
+    if(!count)return []
+    const positions=pos?[pos]:Array.from({length:count},(_,i)=>i+1)
+    return positions.map(n=>findItem(r,c,kind,n)).filter(Boolean)
+      .map(item=>[item,{level:m[kind][item.type_id].cap}])
   }
   if(!c.cheer_order||m.contest)return []
   const key=m.supports[c.cheer_order-1]
@@ -150,6 +155,33 @@ export function updateItem(m,r,c,kind,pos,tid) {
   r.attachments.push(i)
 }
 export const holeLimit = (m,i) => Math.max(1,m.gear[i.type_id].quality-2)+(i.star_level||0)
+export function stoneTargets(m,r,c) {
+  const gear=[1,2,3].map(pos=>findItem(r,c,'gear',pos)).filter(Boolean)
+  const used=new Set(),targets=[]
+  for(const item of gear){
+    for(let hole=1;hole<=4;hole++)used.add(item['stone'+hole+'_level'])
+  }
+  // Fill one hole per piece per round, keeping all manually placed stones.
+  for(let hole=1;hole<=4;hole++){
+    for(const item of gear){
+      if(hole>holeLimit(m,item)||item['stone'+hole+'_level'])continue
+      let level=m.stoneMax[item.equip_pos]
+      while(level&&m.contest.limitedStones.includes(level)&&used.has(level))level--
+      if(level){
+        targets.push([item,hole,level])
+        used.add(level)
+      }
+    }
+  }
+  return targets
+}
+export function applyMax(m,r,c,kind,pos=0) {
+  for(const [target,values] of levelTargets(m,r,c,kind,pos))Object.assign(target,values)
+  // Upgrading to six stars opens a fourth socket before the same save.
+  if(m.contest&&!c.cheer_order&&!pos&&(kind==='gear'||kind==='stones')){
+    for(const [item,hole,level] of stoneTargets(m,r,c))stone(r,item,hole,level)
+  }
+}
 export function stone(r,gear,pos,level) {
   const old=r.attachments.find(i=>i.owner_id===gear.id && i.equip_pos===pos)
   if(old) discard(r,old)
