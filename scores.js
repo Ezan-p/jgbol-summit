@@ -8,7 +8,7 @@ let data,previous,selected,pins=[],replayView
 
 const known=k=>k&&Object.hasOwn(data.teams,k)
 const own=k=>data.mine?.includes(k)
-const team=(k,placeholder='待定')=>k?`<button class="team ${own(k)?'own':''}" data-team="${esc(k)}"><small>${esc(k)}</small>${esc(data.teams[k])}</button>`:`<span class="muted">${placeholder}</span>`
+const team=(k,placeholder='待定',style)=>k?`<button class="team ${own(k)?'own':''}" data-team="${esc(k)}"><small>${esc(k)}</small>${esc(data.teams[k])}${style?`<span class="lineup-style">${esc(style)}</span>`: ''}</button>`:`<span class="muted">${placeholder}</span>`
 const status=m=>m.done?(m.winner||m.concealed?'已结束':'平局'):m.started?'进行中':m.ready?'待开赛':'未开始'
 function fixture(m,focus){
   const score=m.started&&m.score?m.score.join(' ∶ '):'VS'
@@ -41,11 +41,11 @@ function bracket(data){
   const rounds=[...new Set(matches.map(m=>m.round))]
   const card=m=>`<article class="duel"><small>#${m.number}　${esc(m.stage)} <em>${status(m)}</em></small>
     ${m.teams.map((k,i)=>`<div class="${k&&m.winner===k?'win':''}"><small>${source(m.sources[i])}</small>
-      ${team(k,m.concealed&&m.started?'待揭晓':'待定')}<strong>${m.started&&m.score?m.score[i]:'–'}</strong></div>`).join('')}${replayView?.controls(m)||''}</article>`
+      ${team(k,m.concealed&&m.started?'待揭晓':'待定',data.styles?.[k])}<strong>${m.started&&m.score?m.score[i]:'–'}</strong></div>`).join('')}${replayView?.controls(m)||''}</article>`
   function bye(key){
     const g=data.groups.find(g=>g.name===key.slice(0,-1))
     const k=g.complete&&!g.concealed?g.table[Number(key.slice(-1))-1].team:null
-    return `<article class="duel bye"><small>${source(key)}　首轮轮空</small><div>${team(k,g.concealed&&g.complete?'待揭晓':'待定')}<em>直接晋级</em></div></article>`
+    return `<article class="duel bye"><small>${source(key)}　首轮轮空</small><div>${team(k,g.concealed&&g.complete?'待揭晓':'待定',data.styles?.[k])}<em>直接晋级</em></div></article>`
   }
   const columns=rounds.map(round=>{
     const ms=matches.filter(m=>m.round===round&&m!==bronze)
@@ -169,6 +169,7 @@ import {replayLibrary,recordings,attachRecordings} from './watch.js'
 replayView=replayLibrary({getData:()=>data,esc,render})
 // /playback
 
+const bracketStyles=JSON.parse(document.body.dataset.bracketStyles||'{}')
 const eventId=new URLSearchParams(location.search).get('event')
 const stamp=$('#status')
 const refreshButton=$('#refresh')
@@ -207,6 +208,7 @@ function remember(config,result){
 function show(result){
   const old=data?.event
   data=result??{waiting:true}
+  if(data.event&&!data.styles&&bracketStyles[data.event])data={...data,styles:bracketStyles[data.event]}
   replayView?.update(data.event!==old)
   if(data.event!==old&&!data.waiting){
     filter.replaceChildren(new Option('全部小组',''),...data.groups.map(g=>new Option(g.name+' 组',g.name)))

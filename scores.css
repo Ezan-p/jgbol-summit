@@ -89,6 +89,7 @@ h3{color:var(--gold);font-size:16px;margin:20px 0 8px}
 .duel>div>small{flex:none;font-size:12px}
 .duel .team,.duel .muted{text-align:left;flex:1}
 .duel .team small{font-size:11px;margin-right:5px}
+.duel .team .lineup-style{display:inline-block;vertical-align:middle;max-width:100%;margin-left:6px;padding:1px 5px;border-radius:4px;background:#75cdb51a;color:#abdccc;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .bye{border:1px dashed #93774f}
 .bronze{padding:18px 14px;border-top:1px solid var(--line)}
 .bronze .duel{max-width:350px;margin-left:auto}
