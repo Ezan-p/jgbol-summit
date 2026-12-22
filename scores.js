@@ -8,38 +8,44 @@ let data,previous,selected,pins=[],replayView
 
 const known=k=>k&&Object.hasOwn(data.teams,k)
 const own=k=>data.mine?.includes(k)
-const team=k=>k?`<button class="team ${own(k)?'own':''}" data-team="${esc(k)}"><small>${esc(k)}</small>${esc(data.teams[k])}</button>`:'<span class="muted">待定</span>'
-const status=m=>m.done?(m.winner?'已结束':'平局'):m.started?'进行中':m.ready?'待开赛':'未开始'
+const team=(k,placeholder='待定')=>k?`<button class="team ${own(k)?'own':''}" data-team="${esc(k)}"><small>${esc(k)}</small>${esc(data.teams[k])}</button>`:`<span class="muted">${placeholder}</span>`
+const status=m=>m.done?(m.winner||m.concealed?'已结束':'平局'):m.started?'进行中':m.ready?'待开赛':'未开始'
 function fixture(m,focus){
-  const score=m.started?m.score.join(' ∶ '):'VS'
+  const score=m.started&&m.score?m.score.join(' ∶ '):'VS'
   const side=k=>`<div class="${k&&k===m.winner?'win':''}">${team(k)}</div>`
   const outcome=m.done&&focus&&m.winner?(m.winner===focus?'胜':'负'):status(m)
   return `<div class="fixture"><small>#${m.number}　${esc(m.stage)} <em>${outcome}</em></small>
     <div>${side(m.teams[0])}<b>${score}</b>${side(m.teams[1])}</div>${replayView?.controls(m)||''}</div>`
 }
-function group(g){
+function group(g,data){
   const rows=g.table.map((r,i)=>`<tr class="${g.complete&&i<2?'win':''}"><td>${i+1}</td><td>${team(r.team)}</td>
     <td>${r.wins} / ${r.draws} / ${r.losses}</td><td><b>${r.points}</b></td></tr>`).join('')
+  const table=`<table><thead><tr><th>#</th><th>队伍</th><th>胜 / 平 / 负</th><th>积分</th></tr></thead><tbody>${rows}</tbody></table>`
   return `<article><h2>${esc(g.name)} 组<small>${g.complete?'前两名晋级':'暂定名次'}</small></h2>
-    <table><thead><tr><th>#</th><th>队伍</th><th>胜 / 平 / 负</th><th>积分</th></tr></thead><tbody>${rows}</tbody></table>
+    ${data.masked?standings('查看小组积分',table):table}
     ${data.matches.filter(m=>m.group===g.name).map(m=>fixture(m)).join('')}</article>`
 }
 
-function bracket(){
+function standings(title,table){
+  return `<details class="standings"><summary>${title}</summary>${table}</details>`
+}
+
+function source(key){
+  if(/^[WL]\d+$/.test(key)&&Number(key.slice(1))>2)return '#'+key.slice(1)+(key[0]==='W'?' 胜者':' 负者')
+  return esc(key.slice(0,-1))+' 组第 '+key.slice(-1)
+}
+
+function bracket(data){
   const matches=data.matches.filter(m=>!m.group)
   const bronze=matches.find(m=>m.stage==='季军赛')
   const rounds=[...new Set(matches.map(m=>m.round))]
-  function source(key){
-    if(/^[WL]\d+$/.test(key)&&Number(key.slice(1))>2)return '#'+key.slice(1)+(key[0]==='W'?' 胜者':' 负者')
-    return esc(key.slice(0,-1))+' 组第 '+key.slice(-1)
-  }
   const card=m=>`<article class="duel"><small>#${m.number}　${esc(m.stage)} <em>${status(m)}</em></small>
     ${m.teams.map((k,i)=>`<div class="${k&&m.winner===k?'win':''}"><small>${source(m.sources[i])}</small>
-      ${team(k)}<strong>${m.started?m.score[i]:'–'}</strong></div>`).join('')}${replayView?.controls(m)||''}</article>`
+      ${team(k,m.concealed&&m.started?'待揭晓':'待定')}<strong>${m.started&&m.score?m.score[i]:'–'}</strong></div>`).join('')}${replayView?.controls(m)||''}</article>`
   function bye(key){
     const g=data.groups.find(g=>g.name===key.slice(0,-1))
-    const k=g.complete?g.table[Number(key.slice(-1))-1].team:null
-    return `<article class="duel bye"><small>${source(key)}　首轮轮空</small><div>${team(k)}<em>直接晋级</em></div></article>`
+    const k=g.complete&&!g.concealed?g.table[Number(key.slice(-1))-1].team:null
+    return `<article class="duel bye"><small>${source(key)}　首轮轮空</small><div>${team(k,g.concealed&&g.complete?'待揭晓':'待定')}<em>直接晋级</em></div></article>`
   }
   const columns=rounds.map(round=>{
     const ms=matches.filter(m=>m.round===round&&m!==bronze)
@@ -52,7 +58,7 @@ function bracket(){
     ${bronze?'<div class="bronze">'+card(bronze)+'</div>':''}`
 }
 
-function personal(){
+function personal(data){
   const k=selected
   const choices=[...(data.mine||[]),...pins]
   const shortcuts=choices.map(key=>`<button data-team="${esc(key)}" aria-pressed="${key===k}">${own(key)?'参赛':'关注'} · ${esc(key)} ${esc(data.teams[key])}</button>`).join('')
@@ -73,46 +79,48 @@ function personal(){
   const progress=rank?esc(rank.stage)+' · '+esc(rank.rank)+' 名':g.complete?'已晋级 · '+esc(next?.stage||'淘汰赛'):'小组赛'
   const stat=(label,value)=>`<div><small>${label}</small><b>${value}</b></div>`
   const summary=`<article class="profile"><h2>${esc(data.teams[k])}<small>${esc(k)} · ${own(k)?'我的阵容':'所选队伍'}</small></h2>
-    <div class="metrics">${stat(esc(g.name)+' 组'+(g.complete?'排名':'暂列'),played?'第 '+(position+1)+' 名':'未开赛')}${stat('小组积分',row.points)}
-    ${stat('小组胜 / 平 / 负',[row.wins,row.draws,row.losses].join(' / '))}${stat('晋级状态',progress)}</div>
-    <button data-group="${esc(g.name)}">查看 ${esc(g.name)} 组积分 ›</button></article>`
+    ${data.masked?'':`<div class="metrics">${stat(esc(g.name)+' 组'+(g.complete?'排名':'暂列'),played?'第 '+(position+1)+' 名':'未开赛')}${stat('小组积分',row.points)}
+    ${stat('小组胜 / 平 / 负',[row.wins,row.draws,row.losses].join(' / '))}${stat('晋级状态',progress)}</div>`}
+    <button data-group="${esc(g.name)}">查看 ${esc(g.name)} 组${data.masked?'赛程':'积分'} ›</button></article>`
   const upcoming=next?`<article><h2>${next.started?'正在进行':'下一场'}<small>${opponent?'对手已确定':'等待对手'}</small></h2>${fixture(next,k)}</article>`:''
   return picker+`<div class="grid"><div>${summary}${upcoming}</div>
     <article><h2>全部赛程<small>已结束 ${matches.filter(m=>m.done).length} 场</small></h2>
     ${matches.map(m=>fixture(m,k)).join('')}</article></div>`
 }
 
-function ranking(){
-  return `<article><h2>${data.next?'已确定名次':'最终排名'}<small>同轮出局者并列</small></h2>
+function ranking(data){
+  const result=`<article><h2>${data.next?'已确定名次':'最终排名'}<small>同轮出局者并列</small></h2>
     ${data.ranking.length?'<table><thead><tr><th>名次</th><th>队伍</th><th>阶段</th></tr></thead><tbody>'+
       data.ranking.map(r=>`<tr class="${Number(r.rank)<=3?'win':''}"><td>${esc(r.rank)}</td><td>${team(r.team)}</td><td>${esc(r.stage)}</td></tr>`).join('')+'</tbody></table>':
       '<p>名次将在小组赛结束后陆续公布。</p>'}</article>`
+  return data.masked&&data.ranking.length?standings('查看赛事排名',result):result
 }
-function hero(next){
+function hero(next,data){
   if(!data||data.waiting)return '<small>巅峰论道赛</small><h1>赛事中心</h1><p>'+(data?'正式赛程尚未发布':'正在读取赛程…')+'</p>'
-  const medals=data.ranking.filter(r=>['1','2','3'].includes(r.rank))
+  const medals=data.masked?[]:data.ranking.filter(r=>['1','2','3'].includes(r.rank))
   return `<small>${next?(next.group?'小组赛 · BO1':'淘汰赛 · BO3'):'赛事已结束'}　 /　 ${data.done} / ${data.total} 场</small>
     <h1>${esc(data.name)}</h1>
-    ${next?`<p>${next.started?'进行中':'下一场'}　#${next.number}　${esc(next.stage)}</p><div class="line">${team(next.teams[0])} <i>${next.started?next.score.join(' ∶ '):'VS'}</i> ${team(next.teams[1])}</div>`:
-        `<div class="line">${medals.map(r=>'<div><i>'+esc(r.stage)+'</i> '+team(r.team)+'</div>').join('')}</div>`}`
+    ${next?`<p>${next.started?'进行中':'下一场'}　#${next.number}　${esc(next.stage)}</p><div class="line">${team(next.teams[0])} <i>${next.started&&next.score?next.score.join(' ∶ '):'VS'}</i> ${team(next.teams[1])}</div>`:
+        data.masked?'<p>选择赛程或战报，回顾每场对决。</p>':`<div class="line">${medals.map(r=>'<div><i>'+esc(r.stage)+'</i> '+team(r.team)+'</div>').join('')}</div>`}`
 }
 function render(){
-  const next=data?.matches?.find(m=>m.number===data.next)
+  const view=replayView?.project(data)??data
+  const next=view?.matches?.find(m=>m.number===view.next)
   const tab=tabs.find(b=>!b.hidden&&b.dataset.tab===location.hash.slice(1))?.dataset.tab||
-    (!data||data.waiting?'rules':!next?'ranking':next.group?'group':'knockout')
+    (!data||data.waiting?'rules':!next?(replayView?'group':'ranking'):next.group?'group':'knockout')
   const left=$('.tree')?.scrollLeft||0
-  $('#hero').innerHTML=tab==='replays'?replayView.banner():hero(next)
+  $('#hero').innerHTML=tab==='replays'?replayView.banner():hero(next,view)
   tabs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab))
   $('#filter').hidden=tab!=='group'||!data||data.waiting===true
   $('#rulebook').hidden=tab!=='rules'
   let html=''
   if(tab!=='rules'){
-    if(tab==='replays')html=replayView.library()
+    if(tab==='replays')html=replayView.library(view,source)
     else if(!data||data.waiting)html='<article><h2>等待公布</h2><p>主办方发布后，本页会自动更新。'+(integrated?'<a href="editor.html">查看我的阵容 ›</a>':'')+'</p></article>'
-    else if(tab==='group')html='<div class="grid">'+data.groups.filter(g=>!filter.value||g.name===filter.value).map(group).join('')+'</div>'
-    else if(tab==='mine')html=personal()
-    else if(tab==='knockout')html=bracket()
-    else html=ranking()
+    else if(tab==='group')html='<div class="grid">'+view.groups.filter(g=>!filter.value||g.name===filter.value).map(g=>group(g,view)).join('')+'</div>'
+    else if(tab==='mine')html=personal(view)
+    else if(tab==='knockout')html=bracket(view)
+    else html=ranking(view)
   }
   $('#content').innerHTML=html
   if(tab==='replays')replayView.applyFilters()

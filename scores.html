@@ -29,12 +29,16 @@
       <button data-tab="group">小组积分</button>
       <button data-tab="knockout">晋级图</button>
 <!-- playback -->
-      <button data-tab="replays" hidden>回放</button>
+      <button data-tab="replays" hidden>战报</button>
 <!-- /playback -->
       <button data-tab="ranking">排名</button>
       <button data-tab="rules">规则</button>
     </nav>
 <!-- playback -->
+    <div class="result-options" hidden>
+      <small id="viewHint"></small>
+      <label><input type="checkbox" id="filmResults" autocomplete="off">显示全部赛果</label>
+    </div>
     <div id="filmMessage" role="status" hidden></div>
 <!-- /playback -->
     <div id="filter" hidden><label>筛选小组 <select aria-label="筛选小组"></select></label>胜 3 分 · 平 1 分 · 负 0 分</div>

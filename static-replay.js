@@ -1,4 +1,4 @@
-import {openReplay} from './replay.js'
+import {openReplay} from './replay.js?v=2'
 import {configuration} from './cloud.js'
 
 // Reports stay outside the offline editor cache. Only the art metadata is
@@ -41,7 +41,7 @@ async function recording(eventId,game,signal){
   return JSON.parse(new TextDecoder().decode(bytes))
 }
 
-export function openStaticReplay(eventId,games){
+export function openStaticReplay(eventId,games,options){
   openReplay(games,async(game,signal)=>{
     const {match,attempt,id}=game
     if(!/^[a-f0-9]{16}$/.test(eventId) || !/^[1-9]\d{0,8}-[1-3]-[1-3]$/.test(id)
@@ -54,5 +54,5 @@ export function openStaticReplay(eventId,games){
        || record.attempt!==attempt || record.rounds!==game.rounds)
       throw Error('本局回放与已发布赛程不符，请刷新赛程。')
     return {data:{...catalog,record},heroes}
-  })
+  },options)
 }

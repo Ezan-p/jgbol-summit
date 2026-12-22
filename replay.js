@@ -110,7 +110,7 @@ function fullscreenControls(signal){
   return collapse
 }
 
-function controls(scene,signal,nextGame){
+function controls(scene,signal,nextGame,hideTotal,onResult){
   const {timeline,render,sounds}=scene
   const {steps,duration}=timeline
   const audio=soundtrack(sounds,signal)
@@ -122,7 +122,7 @@ function controls(scene,signal,nextGame){
   progress.max=duration
   const advance=get('Advance')
   if(advance){
-    advance.hidden=!nextGame
+    advance.hidden=hideTotal||!nextGame
     if(nextGame)on(advance,'click',nextGame)
   }
   function update(id,text){
@@ -131,6 +131,15 @@ function controls(scene,signal,nextGame){
   }
   function draw(){
     const view=render(time)
+    // Both normal playback and seeking to the result pass through draw().
+    if(view.ended && !signal.aborted){
+      if(advance && nextGame)advance.hidden=false
+      if(onResult){
+        const notify=onResult
+        onResult=null
+        notify()
+      }
+    }
     step=view.step
     const index=step?.index||0
     update('Action',view.caption)
@@ -222,7 +231,7 @@ function controls(scene,signal,nextGame){
 // The admin and spectator sites provide separate, read-only report loaders.
 // Only the current game is fetched, and closing the dialog stops its request,
 // timer, rendering and audio together.
-export function openReplay(games,load){
+export function openReplay(games,load,{hideTotal=false,onResult}={}){
   if(dialog.open||!games.length)return
   const session=new AbortController()
   let current
@@ -238,7 +247,7 @@ export function openReplay(games,load){
     current?.abort()
     current=new AbortController()
     const {signal}=current
-    const queue=games.length>1?'连播 '+(index+1)+'/'+games.length+' · ':''
+    const queue=!hideTotal&&games.length>1?'连播 '+(index+1)+'/'+games.length+' · ':''
     get('Title').textContent=queue+'网页回放'
     get('Teams').textContent=''
     player.hidden=note.hidden=true
@@ -254,7 +263,7 @@ export function openReplay(games,load){
       loading.textContent='正在载入游戏动画…'
       const scene=await createScene(canvas,data,heroes,signal)
       const next=index+1<games.length?()=>start(index+1):null
-      if(dialog.open && !signal.aborted)controls(scene,signal,next)
+      if(dialog.open && !signal.aborted)controls(scene,signal,next,hideTotal,()=>onResult?.(games[index],r))
     }catch(e){
       if(signal.aborted)return
       current.abort()

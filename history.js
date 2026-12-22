@@ -20,7 +20,7 @@ function edition(row){
     const films=card.querySelector('.films')
     films.hidden=false
     films.href=url+'#replays'
-    films.textContent='回放 '+row.replay_count+' 局'
+    films.textContent='观看战报'
   }
 // /playback
   card.querySelector('.rank').href=url+'#ranking'
