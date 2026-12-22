@@ -61,13 +61,21 @@ async function readRecord(eventId,game,signal){
 
 // The first side is the attacker, even when the draw order is reversed.
 // A preview never starts the player or reports the game's outcome.
-export async function lineupPreview(eventId,game,seat,name,signal){
+export async function lineupPreview(eventId,game,seat,name,signal,power){
   const [record,catalog]=await Promise.all([readRecord(eventId,game,signal),heroCatalog(signal)])
   const side=record.sides.findIndex(s=>s.entry===seat&&s.name===name)
   const rows=record.replay.line_up_msg.lineup
   if(![0,1].includes(side)||!Array.isArray(rows)||!rows.length||rows.length>8)
     throw Error('阵容与公开赛程不符，请刷新赛程。')
   const prefix=side===0?'src_':'des_'
+  // Older publications do not have panel values. Keep their lineup usable.
+  const validPower=v=>Number.isSafeInteger(v)&&v>=0&&v<=2147483647
+  const slots=power?.slots
+  const hasPower=validPower(power?.total)&&Array.isArray(slots)&&slots.length===8&&
+    slots.every((v,i)=>rows[i]?.[prefix+'type']?validPower(v):v===null)&&
+    power.total===Math.min(2147483647,slots.reduce((sum,v)=>sum+(v??0),0))
+  const number=n=>n.toLocaleString('zh-CN')
+  const total=hasPower?`<div class="lineup-total"><span>总战力</span><strong>${number(power.total)}</strong></div>`:''
   function slot(index){
     const row=rows[index]
     const type=row?.[prefix+'type']
@@ -75,12 +83,13 @@ export async function lineupPreview(eventId,game,seat,name,signal){
     const unit={reborn_layer:row?.[prefix+'reborn']}
     const title=type?(hero?heroName(hero,unit):'未知神仙'):'空位'
     const face=hero?portrait(hero,unit):'<span class="empty-slot">–</span>'
-    return `<li><div>${face}<small>${index+1}</small></div>${esc(title)}</li>`
+    const value=hasPower&&type?`<span class="unit-power" aria-label="战力 ${number(slots[index])}">${number(slots[index])}</span>`:''
+    return `<li><div>${face}<small>${index+1}</small></div><span class="unit-name">${esc(title)}</span>${value}</li>`
   }
   function line(label,start){
     return `<section><h3>${label}</h3><ol>${[0,1,2,3].map(i=>slot(i+start)).join('')}</ol></section>`
   }
-  return line('首发',0)+line('替补',4)
+  return total+line('首发',0)+line('替补',4)
 }
 
 export async function openStaticReplay(eventId,games,options){

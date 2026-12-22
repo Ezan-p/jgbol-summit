@@ -26,6 +26,9 @@ export function attachRecordings(event,index){
     if(!live.teams.every((key,i)=>key&&m.teams[i]===key&&m.names[i]===event.teams[key]&&
       (m.done?live.score[i]===m.score[i]:live.score[i]>=m.score[i])))continue
     live.replays=m.replays
+    for(const key of live.teams){
+      if(saved.powers?.[key])(event.powers??={})[key]=saved.powers[key]
+    }
     count+=m.replays.length
   }
   if(count)event.replay_count=count
@@ -82,9 +85,9 @@ export function replayLibrary({getData,esc,render,selectTeam}){
       body.innerHTML='<p>正在读取出战阵容…</p>'
       const timeout=setTimeout(()=>session.abort(),18000)
       try{
-        const {lineupPreview}=await import('./static-replay.js?v=3')
+        const {lineupPreview}=await import('./static-replay.js?v=4')
         signal.throwIfAborted()
-        const html=await lineupPreview(data.event,game,key,name,signal)
+        const html=await lineupPreview(data.event,game,key,name,signal,data.powers?.[key])
         if(!signal.aborted)body.innerHTML=html
       }catch{
         if(previewSession!==session)return
@@ -254,7 +257,7 @@ export function replayLibrary({getData,esc,render,selectTeam}){
     if(!games?.length||!games[0])return notice('本局回放尚未公开或已撤下。')
     notice('正在打开播放器…')
     try{
-      const {openStaticReplay}=await import('./static-replay.js?v=3')
+      const {openStaticReplay}=await import('./static-replay.js?v=4')
       notice()
       if(event===getData()?.event)await openStaticReplay(event,games,{hideTotal:!showScores,onResult:(g,r)=>finish(event,g,r)})
     }catch{

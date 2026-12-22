@@ -203,7 +203,8 @@ function remember(config,result){
       sessionStorage.removeItem(cacheKey)
       return
     }
-    const summary={...result,replay_count:0,matches:result.matches.map(({replays,...match})=>match)}
+    const {powers,...schedule}=result
+    const summary={...schedule,replay_count:0,matches:result.matches.map(({replays,...match})=>match)}
     sessionStorage.setItem(cacheKey,JSON.stringify({origin:config.origin,eventId,time:Date.now(),result:summary}))
   }catch{} // Storage can be unavailable or full.
 }
