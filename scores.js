@@ -8,7 +8,7 @@ let data,previous,selected,pins=[],replayView
 
 const known=k=>k&&Object.hasOwn(data.teams,k)
 const own=k=>data.mine?.includes(k)
-const team=(k,placeholder='待定',style)=>k?`<button class="team ${own(k)?'own':''}" data-team="${esc(k)}"><small>${esc(k)}</small>${esc(data.teams[k])}${style?`<span class="lineup-style">${esc(style)}</span>`: ''}</button>`:`<span class="muted">${placeholder}</span>`
+const team=(k,placeholder='待定',style)=>k?`<button class="team ${own(k)?'own':''}" ${replayView?.previewAttrs(k)||''} data-team="${esc(k)}"><small>${esc(k)}</small>${esc(data.teams[k])}${style?`<span class="lineup-style">${esc(style)}</span>`: ''}</button>`:`<span class="muted">${placeholder}</span>`
 const status=m=>m.done?(m.winner||m.concealed?'已结束':'平局'):m.started?'进行中':m.ready?'待开赛':'未开始'
 function fixture(m,focus){
   const score=m.started&&m.score?m.score.join(' ∶ '):'VS'
@@ -53,7 +53,7 @@ function bracket(data){
     const cards=round===1?data.opening.map(pair=>pair.length===1?bye(pair[0]):card(ms[i++])):ms.map(card)
     return `<section><h3>${esc(ms[0].stage)}</h3><div class="nodes">${cards.map(c=>'<div class="node">'+c+'</div>').join('')}</div></section>`
   }).join('')
-  return `<div class="guide">三局两胜 · 点击队名查看赛程${rounds.length>1?' · 可横向滑动':''}</div>
+  return `<div class="guide">三局两胜 · 点击队名${replayView&&data.replay_count?'预览阵容':'查看赛程'}${rounds.length>1?' · 可横向滑动':''}</div>
     <div class="tree" tabindex="0" aria-label="淘汰赛晋级图">${columns}</div>
     ${bronze?'<div class="bronze">'+card(bronze)+'</div>':''}`
 }
@@ -81,7 +81,7 @@ function personal(data){
   const summary=`<article class="profile"><h2>${esc(data.teams[k])}<small>${esc(k)} · ${own(k)?'我的阵容':'所选队伍'}</small></h2>
     ${data.masked?'':`<div class="metrics">${stat(esc(g.name)+' 组'+(g.complete?'排名':'暂列'),played?'第 '+(position+1)+' 名':'未开赛')}${stat('小组积分',row.points)}
     ${stat('小组胜 / 平 / 负',[row.wins,row.draws,row.losses].join(' / '))}${stat('晋级状态',progress)}</div>`}
-    <button data-group="${esc(g.name)}">查看 ${esc(g.name)} 组${data.masked?'赛程':'积分'} ›</button></article>`
+    ${replayView?.previewButton(k)||''}<button data-group="${esc(g.name)}">查看 ${esc(g.name)} 组${data.masked?'赛程':'积分'} ›</button></article>`
   const upcoming=next?`<article><h2>${next.started?'正在进行':'下一场'}<small>${opponent?'对手已确定':'等待对手'}</small></h2>${fixture(next,k)}</article>`:''
   return picker+`<div class="grid"><div>${summary}${upcoming}</div>
     <article><h2>全部赛程<small>已结束 ${matches.filter(m=>m.done).length} 场</small></h2>
@@ -131,6 +131,11 @@ function go(tab){
   if(location.hash==='#'+tab)render()
   else location.hash=tab
 }
+function selectTeam(key){
+  selected=key
+  go('mine')
+  if($('nav').getBoundingClientRect().top<0)$('nav').scrollIntoView()
+}
 window.addEventListener('hashchange',render)
 filter.onchange=render
 $('#content').onchange=e=>{
@@ -145,9 +150,8 @@ document.querySelector('main').onclick=e=>{
   const {team,tab,group}=button.dataset
   if(tab)go(tab)
   if(team){
-    selected=team
-    go('mine')
-    if($('nav').getBoundingClientRect().top<0)$('nav').scrollIntoView()
+    if(button.hasAttribute('data-preview'))replayView.preview(team,button.closest('.duel')!==null)
+    else selectTeam(team)
   }
   if(group){filter.value=group;go('group')}
   if(button.id==='pin'){
@@ -166,10 +170,9 @@ import {configuration, readSchedule, watch} from './cloud.js'
 // playback
 import {replayLibrary,recordings,attachRecordings} from './watch.js'
 
-replayView=replayLibrary({getData:()=>data,esc,render})
+replayView=replayLibrary({getData:()=>data,esc,render,selectTeam})
 // /playback
 
-const bracketStyles=JSON.parse(document.body.dataset.bracketStyles||'{}')
 const eventId=new URLSearchParams(location.search).get('event')
 const stamp=$('#status')
 const refreshButton=$('#refresh')
@@ -208,7 +211,6 @@ function remember(config,result){
 function show(result){
   const old=data?.event
   data=result??{waiting:true}
-  if(data.event&&!data.styles&&bracketStyles[data.event])data={...data,styles:bracketStyles[data.event]}
   replayView?.update(data.event!==old)
   if(data.event!==old&&!data.waiting){
     filter.replaceChildren(new Option('全部小组',''),...data.groups.map(g=>new Option(g.name+' 组',g.name)))

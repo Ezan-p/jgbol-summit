@@ -201,8 +201,9 @@ footer a{font-size:inherit}
 .film-head{min-height:34px;justify-content:space-between}
 .film-head small{color:#aacec7}
 .film-duo{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr);padding:10px 0 18px}
-.film-duo span{font-size:16px;font-weight:600;overflow-wrap:anywhere}
-.film-duo span:last-child{text-align:right}
+.film-duo>:is(span,button){font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.film-duo .team.win{color:var(--gold)}
+.film-duo>:is(span,button):last-child{text-align:right}
 .film-duo small{display:block;font-size:12px;margin-bottom:2px}
 .film-duo b{text-align:center;letter-spacing:.04em}
 #replay{--text:#f4f0e9;--accent:#efbb69;border:1px solid var(--line);border-radius:12px}
@@ -220,6 +221,37 @@ footer a{font-size:inherit}
   .duel .film-row{flex-wrap:wrap;gap:4px 7px}
   .duel .film-row .play-film{padding-inline:6px}
   .duel .film-row small{font-size:11px}
-  .film-duo span{font-size:15px}
+  .film-duo>:is(span,button){font-size:15px}
   nav:has([data-tab=replays]:not([hidden])) button{font-size:clamp(12px,3.5vw,15px);padding-inline:2px}
+}
+
+/* Public formation preview. Reserve slots align with the lanes above. */
+html:has(#lineup[open]){overflow:hidden}
+[data-preview]:hover,[data-preview]:focus-visible{color:#ffe1a6;text-decoration:underline;text-underline-offset:4px}
+#lineup{width:min(520px,94vw);max-width:none;max-height:92dvh;padding:0;border:1px solid #967954;border-radius:14px;color:#f8f5ed;background:#152332;box-shadow:0 24px 70px #0009;overscroll-behavior:contain}
+#lineup::backdrop{background:#040b14c9;backdrop-filter:blur(3px)}
+.lineup-top,.lineup-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 5%}
+.lineup-top{border-bottom:1px solid var(--line);background:linear-gradient(105deg,#21374a,#162331)}
+#lineupSeat{color:#add7cd;letter-spacing:.06em}
+#lineupName{justify-content:flex-start;flex-wrap:wrap;gap:6px 12px;padding:4px 0 0;overflow-wrap:anywhere;font-size:21px;color:#ffe3b0}
+#lineupName .lineup-style{background:#75cdb51a;color:#abdccc;border-radius:5px;font-size:13px;font-weight:400;padding:3px 8px}
+#lineupClose{padding:0;flex:none;width:36px;height:36px;border:1px solid #91acbf50;border-radius:50%;font-size:23px;color:#e4ecf2}
+#lineupBody{padding:0 5% 22px}
+#lineupBody p{text-align:center;margin:0;padding:48px 0 26px}
+#lineupBody p button{color:var(--gold)}
+#lineup h3{display:flex;gap:12px;align-items:center;margin:18px 0 12px;font-size:14px;letter-spacing:.1em}
+#lineup h3::after{content:"";height:1px;flex:1;background:var(--line)}
+#lineup ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;list-style:none;margin:0;padding:0}
+#lineup li{text-align:center;font-size:clamp(12px,3.5vw,15px);line-height:1.4;overflow-wrap:anywhere}
+#lineup li>div{position:relative;aspect-ratio:1;width:min(100%,92px);margin:0 auto 5px}
+#lineup li small{position:absolute;left:0;bottom:0;display:grid;place-items:center;width:21px;height:21px;color:#ffe6b6;background:#18202c;border:1px solid #cfaa6b;border-radius:50%;font-size:12px}
+#lineup .portrait,#lineup .empty-slot{display:grid;place-items:center;width:100%;height:100%}
+#lineup .empty-slot{background:#0c1723;color:var(--muted);border:1px dashed #637284;border-radius:10px}
+#lineup .li-reborn::after{content:"";position:absolute;inset:0;background-image:inherit;background-size:inherit;background-position:100% 75%;clip-path:inset(13% 14% 14% 13%);transform-origin:49.5% 49.5%;transform:scale(calc(75 / 73))}
+.lineup-actions{border-top:1px solid var(--line);padding-block:12px}
+.lineup-actions button{color:var(--gold);padding:9px 0}
+#lineupDone{padding-inline:26px;background:#f1cd90;border-radius:7px;color:#241b12;font-weight:600}
+@media(max-width:360px){
+  #lineupBody{padding-inline:3%}
+  #lineup li small{width:17px;height:17px;font-size:10px}
 }

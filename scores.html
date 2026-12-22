@@ -16,7 +16,7 @@
   <script type="module" src="scores.js"></script>
 <script defer src="offline.js"></script>
 </head>
-<body data-bracket-styles="{&quot;dd4a54fee7dfc2d1&quot;:{&quot;A·B&quot;:&quot;月神&quot;,&quot;A·E&quot;:&quot;高攻防&quot;,&quot;B·A&quot;:&quot;2号血如来&quot;,&quot;B·C&quot;:&quot;高法高防&quot;,&quot;C·B&quot;:&quot;物&quot;,&quot;C·D&quot;:&quot;法爆速攻&quot;,&quot;D·A&quot;:&quot;武神&quot;,&quot;D·C&quot;:&quot;极致物攻&quot;,&quot;E·A&quot;:&quot;自爆卡车&quot;,&quot;E·D&quot;:&quot;四号突破&quot;,&quot;F·A&quot;:&quot;传统&quot;,&quot;F·C&quot;:&quot;随便流&quot;,&quot;G·A&quot;:&quot;怪招&quot;,&quot;G·B&quot;:&quot;均衡流&quot;,&quot;H·A&quot;:&quot;辛辣天塞&quot;,&quot;H·D&quot;:&quot;物理&quot;}}" data-recordings>
+<body data-recordings>
   <header>
     <a class="brand" href="index.html"><img src="mark.svg" width="33" height="33" alt="">巅峰论道赛</a>
     <div><a href="index.html">赛事首页</a><a href="editor.html">我的阵容</a><a href="history.html">历届赛事</a></div>
@@ -41,7 +41,7 @@
     </div>
     <div id="filmMessage" role="status" hidden></div>
 <!-- /playback -->
-    <div id="filter" hidden><label>筛选小组 <select aria-label="筛选小组"></select></label>胜 3 分 · 平 1 分 · 负 0 分</div>
+    <div id="filter" hidden><label>筛选小组 <select aria-label="筛选小组"></select></label><small id="lineupHint" hidden>点击队名预览阵容</small>胜 3 分 · 平 1 分 · 负 0 分</div>
     <div id="content"></div>
     <article id="rulebook">
       <h2>赛事规则</h2>
@@ -69,6 +69,19 @@
     </article>
     <footer>巅峰论道赛　·　<a href="history.html">查阅历届赛果</a></footer>
   </main>
+<!-- playback -->
+  <dialog id="lineup" aria-labelledby="lineupName">
+    <div class="lineup-top">
+      <div><small id="lineupSeat"></small><h2 id="lineupName"></h2></div>
+      <button id="lineupClose" aria-label="关闭阵容预览" autofocus>×</button>
+    </div>
+    <div id="lineupBody" aria-live="polite"></div>
+    <div class="lineup-actions">
+      <button id="lineupSchedule">查看队伍赛程 ›</button>
+      <button id="lineupDone">返回</button>
+    </div>
+  </dialog>
+<!-- /playback -->
   <dialog id="replay" aria-labelledby="replayTitle">
   <div class="replay-heading">
     <strong id="replayTitle">网页回放</strong>

@@ -1,5 +1,5 @@
 // The schedule contains only a list of available games. No report, battle
-// art or player code is requested until someone chooses a game.
+// art or player code is requested until someone opens a report or lineup.
 const icon='<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2v12l10-6z"/></svg>'
 const label=g=>'第 '+g.game+' 局'+(g.attempt>1?' · 重赛 '+(g.attempt-1):'')
 const filmId=/^[1-9]\d{0,8}-[123]-[123]$/
@@ -31,11 +31,69 @@ export function attachRecordings(event,index){
   if(count)event.replay_count=count
 }
 
-export function replayLibrary({getData,esc,render}){
+export function replayLibrary({getData,esc,render,selectTeam}){
   const content=document.querySelector('#content')
   const tab=document.querySelector('[data-tab=replays]')
   const message=document.querySelector('#filmMessage')
   let stage='', query='', showScores=false, requested=new URL(location.href).searchParams.get('watch')
+
+  const lineup=document.querySelector('#lineup')
+  const body=document.querySelector('#lineupBody')
+  let previewSession
+  const available=new Map()
+  function previewAttrs(key){
+    return available.has(key)?'data-preview aria-haspopup="dialog" title="预览阵容"':''
+  }
+  function previewButton(key){
+    return available.has(key)?`<button ${previewAttrs(key)} data-team="${esc(key)}">预览阵容</button>`:''
+  }
+  function closePreview(){
+    previewSession?.abort()
+    previewSession=null
+    lineup.close()
+    body.replaceChildren()
+  }
+  lineup.querySelector('#lineupClose').onclick=closePreview
+  lineup.querySelector('#lineupDone').onclick=closePreview
+  lineup.oncancel=closePreview
+  lineup.onclick=e=>{
+    if(e.target===lineup&&!lineup.matches(':hover'))closePreview()
+  }
+  window.addEventListener('hashchange',closePreview)
+  function preview(key,fromBracket){
+    const data=getData()
+    const game=available.get(key)
+    if(!game)return selectTeam(key)
+    const name=data.teams[key]
+    // Only a visible bracket slot can identify a qualifier in spoiler mode.
+    const style=fromBracket||showScores?data.styles?.[key]:null
+    lineup.querySelector('#lineupSeat').textContent='阵容预览　/　'+key
+    lineup.querySelector('#lineupName').innerHTML=esc(name)+(style?`<span class="lineup-style">${esc(style)}</span>`:'')
+    lineup.querySelector('#lineupSchedule').onclick=()=>{
+      closePreview()
+      selectTeam(key)
+    }
+    lineup.dataset.seat=key
+    lineup.showModal()
+    async function load(){
+      previewSession?.abort()
+      const session=previewSession=new AbortController()
+      const {signal}=session
+      body.innerHTML='<p>正在读取出战阵容…</p>'
+      const timeout=setTimeout(()=>session.abort(),18000)
+      try{
+        const {lineupPreview}=await import('./static-replay.js?v=3')
+        signal.throwIfAborted()
+        const html=await lineupPreview(data.event,game,key,name,signal)
+        if(!signal.aborted)body.innerHTML=html
+      }catch{
+        if(previewSession!==session)return
+        body.innerHTML='<p>暂时无法读取阵容，请重试或刷新赛程。<button>重试</button></p>'
+        body.querySelector('button').onclick=load
+      }finally{clearTimeout(timeout)}
+    }
+    load()
+  }
 
   function notice(text=''){
     message.hidden=!text
@@ -89,7 +147,7 @@ export function replayLibrary({getData,esc,render}){
     if(showScores||complete)return {...m,seen}
     return {...m,seen,concealed:true,score:seen?score:null,winner:null}
   }
-  function project(data){
+  function visibleSchedule(data){
     if(!data?.event)return data
     const matches=data.matches.map(progress)
     if(showScores)return {...data,matches}
@@ -149,12 +207,12 @@ export function replayLibrary({getData,esc,render}){
     const data=getData()
     if(!data?.replay_count)return '<small>巅峰论道赛</small><h1>战斗回放</h1><p>比赛回放公布后，可在这里观看战报。</p>'
     return `<small>战斗回放</small><h1>${esc(data.name)}</h1>
-      <p>支持倍速和跳转回合，淘汰赛自动连播。观看进度保存在当前浏览器。</p>`
+      <p>点击队名预览阵容，观看战报后逐局显示比分。观看进度保存在当前浏览器。</p>`
   }
   function library(data,source){
     if(!data?.replay_count)return '<article><h2>暂无公开回放</h2><p>发布后本页会自动更新。也可以<a href="history.html">查看历届赛事</a>。</p></article>'
     const cards=data.matches.filter(m=>m.replays?.length).reverse().map(m=>{
-      const [a,b]=m.teams.map((k,i)=>k?`<span class="${k===m.winner?'win':''}"><small>${esc(k)}</small>${esc(data.teams[k])}</span>`:`<span class="muted">${source(m.sources[i])}</span>`)
+      const [a,b]=m.teams.map((k,i)=>k?`<button class="team ${k===m.winner?'win':''}" data-team="${esc(k)}" ${previewAttrs(k)}><small>${esc(k)}</small>${esc(data.teams[k])}</button>`:`<span class="muted">${source(m.sources[i])}</span>`)
       const tally=m.score?esc(m.score.join(' ∶ ')):'VS'
       const teams=m.teams.filter(Boolean)
       const terms=[m.number,m.stage,...teams,...teams.map(k=>data.teams[k])].join(' ').toLowerCase()
@@ -196,9 +254,9 @@ export function replayLibrary({getData,esc,render}){
     if(!games?.length||!games[0])return notice('本局回放尚未公开或已撤下。')
     notice('正在打开播放器…')
     try{
-      const {openStaticReplay}=await import('./static-replay.js?v=2')
+      const {openStaticReplay}=await import('./static-replay.js?v=3')
       notice()
-      if(event===getData()?.event)openStaticReplay(event,games,{hideTotal:!showScores,onResult:(g,r)=>finish(event,g,r)})
+      if(event===getData()?.event)await openStaticReplay(event,games,{hideTotal:!showScores,onResult:(g,r)=>finish(event,g,r)})
     }catch{
       notice('播放器暂时无法加载，请检查网络后重试。')
     }
@@ -224,8 +282,26 @@ export function replayLibrary({getData,esc,render}){
     if(series)play(getData().matches.find(m=>m.number===Number(series))?.replays?.slice(Number(button.dataset.start)))
     if(copy&&game(copy))copyLink(button,copy)
   })
+  function project(snapshot){
+    // If only knockout reports exist, a preview link in the group table
+    // must not identify the qualifiers before the bracket is revealed.
+    const data=visibleSchedule(snapshot)
+    const active=lineup.open?available.get(lineup.dataset.seat):null
+    available.clear()
+    for(const match of data?.matches||[]){
+      const game=match.replays?.[0]
+      if(game)for(const key of match.teams)if(key&&!available.has(key))available.set(key,game)
+    }
+    document.querySelector('#lineupHint').hidden=!available.size
+    if(active){
+      const current=available.get(lineup.dataset.seat)
+      if(active.id!==current?.id||active.digest!==current?.digest)closePreview()
+    }
+    return data
+  }
   function update(changed){
     if(changed){
+      if(lineup.open)closePreview()
       stage=query=''
       showScores=toggle.checked=false
       storageKey='summit:watched:'+new URL('.',location.href).href+':'+getData().event
@@ -244,5 +320,5 @@ export function replayLibrary({getData,esc,render}){
     play([game(requested)])
     requested=null
   }
-  return {project,controls,banner,library,applyFilters,update,openLink}
+  return {project,controls,banner,library,applyFilters,update,openLink,preview,previewAttrs,previewButton}
 }
